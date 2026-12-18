@@ -553,7 +553,8 @@ main { scroll-margin-top: 90px; }
 .reference-account-initial { display:grid; place-items:center; width:34px; height:34px; background:#ff6167; color:#fff; border-radius:50%; }
 .reference-workspace-bar { background:#222; color:#fff; }
 .reference-header-group { position:sticky; top:0; z-index:20; }
-.reference-header-group .site-header { position:relative; z-index:auto; }
+/* Above the announcement bar and workspace navigation, so the mobile menu opens over them. */
+.reference-header-group .site-header { position:relative; z-index:30; }
 .reference-workspace-nav { display:flex; gap:36px; min-height:62px; overflow-x:auto; white-space:nowrap; scrollbar-width:thin; }
 .reference-workspace-link { display:flex; align-items:center; min-height:62px; border-bottom:4px solid transparent; padding:4px 0 0; font-size:15px; font-weight:700; color:#aaa; }
 .reference-workspace-link:hover { color:#fff; }

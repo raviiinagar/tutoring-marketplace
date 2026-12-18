@@ -11,6 +11,7 @@ export const Route = createFileRoute("/notifications")({
 function Page() {
   return (
     <AuthShell
+      signInRequired
       title="Notifications"
       intro="Choose how you hear from us."
       footer={

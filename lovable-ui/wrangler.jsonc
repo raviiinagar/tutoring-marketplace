@@ -7,7 +7,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "API_INTERNAL_URL": "https://ravii-tutoring-test.duckdns.org"
+    "API_INTERNAL_URL": "https://srv2129930.hstgr.cloud"
   },
   "observability": {
     "enabled": false

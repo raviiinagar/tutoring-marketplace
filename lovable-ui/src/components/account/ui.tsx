@@ -472,6 +472,19 @@ export function SiteFooter() {
   );
 }
 
+/** Shown in place of a private page's content while a signed-out visitor is sent to sign-in. */
+function SignInRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate({ to: "/auth/signin", replace: true });
+  }, [navigate]);
+  return (
+    <p role="status" className="text-muted-foreground">
+      Redirecting to sign in…
+    </p>
+  );
+}
+
 export function AuthShell({
   title,
   intro,
@@ -482,6 +495,7 @@ export function AuthShell({
   reference = false,
   fullWidth = false,
   teachingWorkspace = false,
+  signInRequired = false,
   aside,
 }: {
   title: string;
@@ -493,17 +507,27 @@ export function AuthShell({
   reference?: boolean;
   fullWidth?: boolean;
   teachingWorkspace?: boolean;
+  /** A private page: a signed-out visitor is sent to sign-in. Staff pages always are. */
+  signInRequired?: boolean;
   /** A panel beside the form (sign-in and sign-up); the form becomes the right column. */
   aside?: ReactNode;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  // Staff pages have no site header to load the session, so a guarded shell loads it itself.
+  const guarded = signInRequired || (ready && window.location.pathname.startsWith("/staff"));
   const shellSession = useQuery({
     queryKey: accountSessionKey,
     queryFn: api.me,
-    enabled: false,
+    enabled: ready && guarded,
     retry: false,
   });
+  const signedOut =
+    guarded &&
+    shellSession.data?.ok === false &&
+    shellSession.data.error.kind === "http" &&
+    shellSession.data.error.status === 401;
+  const content = signedOut ? <SignInRedirect /> : children;
   const shellUser = shellSession.data?.ok ? shellSession.data.data.user : null;
   // ADR0021: teaching-only accounts have no learner pages, so they keep the teaching bar.
   const teachingOnly =
@@ -522,7 +546,7 @@ export function AuthShell({
     return (
       <AccountReady.Provider value={ready}>
         <AdminShell title={title} intro={intro} footer={footer}>
-          {children}
+          {content}
         </AdminShell>
       </AccountReady.Provider>
     );
@@ -554,7 +578,7 @@ export function AuthShell({
                   {title}
                 </h1>
                 {intro && <div className="mt-1.5 text-muted-foreground">{intro}</div>}
-                <div className="mt-6">{children}</div>
+                <div className="mt-6">{content}</div>
                 {footer && (
                   <div className="mt-6 border-t pt-5 text-center text-muted-foreground">
                     {footer}
@@ -582,7 +606,7 @@ export function AuthShell({
                 {title}
               </h1>
               {intro && <div className="mt-3 text-muted-foreground">{intro}</div>}
-              <div className={reference ? "" : "mt-8"}>{children}</div>
+              <div className={reference ? "" : "mt-8"}>{content}</div>
             </div>
             {footer && (
               <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>
