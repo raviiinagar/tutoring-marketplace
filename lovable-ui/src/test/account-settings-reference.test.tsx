@@ -168,7 +168,63 @@ it("keeps an existing learn-and-teach account's roles until it explicitly picks 
   // Rendering never rewrites the saved roles.
   expect(changeRoles).not.toHaveBeenCalled();
   fireEvent.click(learn);
+  // Dropping the Tutor role takes ads offline, so it is only done after an explicit confirmation.
+  expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+    "Keep teaching while you learn?",
+  );
+  expect(changeRoles).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Learn only" }));
   await waitFor(() => expect(changeRoles).toHaveBeenCalledExactlyOnceWith(["LEARNER"]));
+});
+
+function mockTeachingAccount(ads: { status: string; eligible: boolean }[]) {
+  vi.mocked(api.me).mockResolvedValue({
+    ok: true,
+    status: 200,
+    data: { user: { ...user, roles: ["TUTOR"], roles_chosen: true } },
+  });
+  vi.spyOn(api, "tutor").mockResolvedValue({
+    ok: true,
+    status: 200,
+    data: { profile: null, claims: [], evidence: [] },
+  });
+  vi.spyOn(api, "tutorPresence").mockResolvedValue({ ok: false, error: { kind: "unavailable" } });
+  vi.spyOn(api, "listings").mockResolvedValue({
+    ok: true,
+    status: 200,
+    data: { listings: ads, eligible_subject_ids: [], tutor_pro_active: false },
+  } as unknown as Awaited<ReturnType<typeof api.listings>>);
+  return vi.spyOn(api, "changeRoles").mockResolvedValue({
+    ok: true,
+    status: 200,
+    data: { user: { ...user, roles: ["TUTOR", "LEARNER"], roles_chosen: true } },
+  });
+}
+
+it("lets a Tutor with an online ad choose Learn without taking the ad offline", async () => {
+  const changeRoles = mockTeachingAccount([{ status: "PUBLISHED", eligible: true }]);
+  mount();
+  fireEvent.click(await screen.findByRole("radio", { name: /^Learn/ }));
+  const dialog = await screen.findByRole("alertdialog");
+  await waitFor(() =>
+    expect(dialog).toHaveTextContent(
+      'You have 1 ad online. Choosing "Learn only" takes it out of search until you choose Teach again.',
+    ),
+  );
+  expect(changeRoles).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Learn and keep teaching" }));
+  await waitFor(() => expect(changeRoles).toHaveBeenCalledExactlyOnceWith(["TUTOR", "LEARNER"]));
+});
+
+it("keeps a Tutor's roles when the Learn confirmation is cancelled", async () => {
+  const changeRoles = mockTeachingAccount([{ status: "PUBLISHED", eligible: true }]);
+  mount();
+  fireEvent.click(await screen.findByRole("radio", { name: /^Learn/ }));
+  await screen.findByRole("alertdialog");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(changeRoles).not.toHaveBeenCalled();
+  expect(screen.getByRole("radio", { name: /^Teach/ })).toBeChecked();
 });
 
 it("saves an account name through the backend and updates the shared signed-in account", async () => {
