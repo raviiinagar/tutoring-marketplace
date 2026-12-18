@@ -1,6 +1,19 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BookOpen, GraduationCap } from "lucide-react";
 import type { User } from "@/lib/api";
+import { useTeachingPresence } from "@/lib/teaching-presence";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type Choice = "LEARN" | "TEACH" | "BOTH";
 // The roles contract still accepts both roles, and existing dual-role accounts keep them,
@@ -22,6 +35,10 @@ export function currentChoice(roles: User["roles"]): Choice {
  * "I want to: Learn or Teach" (ADR0021, amended). New accounts answer it on their first visit to
  * My Account; afterwards it stays here to change at any time. An existing account that both
  * learns and teaches keeps its roles: nothing is selected or saved until it picks one.
+ *
+ * An account that teaches is asked before "Learn" removes its Tutor role, because without that
+ * role its ads go offline. It can keep teaching while it learns (the Learner role is added, as
+ * the account menu's Student switch does), or take its ads offline.
  */
 export function RoleChooser({
   user,
@@ -35,6 +52,19 @@ export function RoleChooser({
   const first = user.roles_chosen === false;
   const choice = currentChoice(user.roles);
   const teaching = user.roles.includes("TUTOR");
+  const { summary } = useTeachingPresence();
+  const [confirmLearn, setConfirmLearn] = useState(false);
+  const online = summary?.online ?? 0;
+  const choose = (value: Exclude<Choice, "BOTH">) => {
+    if (value === "LEARN" && teaching) setConfirmLearn(true);
+    else onChoose(roleSets[value]);
+  };
+  const keepTeaching = () => {
+    setConfirmLearn(false);
+    // Already learning and teaching: nothing changes, so nothing is saved.
+    if (!first && user.roles.includes("LEARNER")) return;
+    onChoose(user.roles.includes("LEARNER") ? user.roles : [...user.roles, "LEARNER"]);
+  };
   return (
     <section
       id="roles"
@@ -71,7 +101,7 @@ export function RoleChooser({
                   value={value}
                   className="size-5 accent-[#ff6268]"
                   checked={selected}
-                  onChange={() => onChoose(roleSets[value])}
+                  onChange={() => choose(value)}
                 />
                 <Icon aria-hidden className="size-5 shrink-0 text-primary" />
                 <span>
@@ -96,6 +126,28 @@ export function RoleChooser({
           )}
         </p>
       )}
+      <AlertDialog open={confirmLearn} onOpenChange={setConfirmLearn}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Keep teaching while you learn?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {online > 0
+                ? `You have ${online} ${online === 1 ? "ad" : "ads"} online. Choosing "Learn only" takes ${online === 1 ? "it" : "them"} out of search until you choose Teach again.`
+                : 'Choosing "Learn only" hides your teaching ads from learners until you choose Teach again.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "outline" })}
+              onClick={() => onChoose(roleSets.LEARN)}
+            >
+              Learn only
+            </AlertDialogAction>
+            <AlertDialogAction onClick={keepTeaching}>Learn and keep teaching</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

@@ -74,3 +74,8 @@ Looking at the choice creates nothing. A Tutor who has already started the one-f
 **Amendment on 21 November 2026.** My Account now offers Learn and Teach as separate choices.
 - `POST /v1/me/roles` still accepts both roles, and existing accounts with both keep them. Such an account sees a note that it currently learns and teaches, with neither option selected. Nothing is saved until it picks one.
 - Everything above about accounts with both roles (the "Switch to learning" link, menus) still applies to them.
+
+**Amendment on 18 December 2026.** Choosing Learn no longer silently removes the Tutor role. Without that role a Tutor's ads go offline, which the site audit found happened with no warning.
+- An account with the Tutor role that picks Learn is asked first. "Learn and keep teaching" adds the Learner role and keeps the Tutor role, as the account menu's Student switch does, so its ads stay online. "Learn only" replaces the roles with Learner, and its ads go offline until it chooses Teach again. Cancel saves nothing.
+- The question says how many of its ads are online, when that is known.
+- The server and the roles contract are unchanged.
