@@ -1,0 +1,75 @@
+name: Uptime check
+# Every 5 minutes (GitHub may start scheduled runs a few minutes late), check the public site and,
+# through it, the API and its database. An outage opens one "[uptime]" issue assigned to the owner,
+# which notifies them once; when the site recovers, the issue is commented on and closed. The job
+# itself stays green while the site is down, so an outage does not send an email every 5 minutes.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      SITE: https://tutor-marketplace-ravii-preview.tutoring-marketplace-ravii-preview.workers.dev
+      # Cloudflare rejects requests without a browser user agent.
+      UA: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Check the site and API health
+        id: probe
+        run: |
+          failures=""
+          # Each check is tried 3 times, 30 seconds apart, so a brief blip is not an outage.
+          check() {
+            local name="$1" path="$2" expect="$3" code body
+            for attempt in 1 2 3; do
+              body=$(curl -sS --compressed -A "$UA" -m 45 -w '\n%{http_code}' "$SITE$path" 2>&1) || true
+              code=${body##*$'\n'}
+              if [ "$code" = "200" ] && { [ -z "$expect" ] || grep -q "$expect" <<<"${body%$'\n'*}"; }; then
+                echo "OK   $name ($path) on attempt $attempt"
+                return 0
+              fi
+              echo "FAIL $name ($path) attempt $attempt: HTTP $code"
+              [ "$attempt" -lt 3 ] && sleep 30
+            done
+            failures="${failures}- ${name} (\`${path}\`) returned HTTP ${code}"$'\n'
+          }
+          check "Home page" "/" ""
+          check "Find Tutors page" "/tutors" ""
+          check "API, worker and database health" "/v1/health" '"status":"ok"'
+          {
+            echo "failures<<EOF_FAILURES"
+            printf '%s' "$failures"
+            echo "EOF_FAILURES"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the outage issue
+        env:
+          FAILURES: ${{ steps.probe.outputs.failures }}
+        run: |
+          now=$(date -u '+%Y-%m-%d %H:%M UTC')
+          open=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '[.[] | select(.title | startswith("[uptime]"))][0].number // empty')
+          if [ -n "$FAILURES" ]; then
+            if [ -z "$open" ]; then
+              body=$(printf 'The uptime check found the site down at %s.\n\n%s\nSite: %s\nRun: %s/%s/actions/runs/%s\n\nThis issue closes itself when the site is healthy again.' \
+                "$now" "$FAILURES" "$SITE" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+              gh issue create --title "[uptime] Site down since $now" --body "$body" --assignee "$OWNER"
+            else
+              echo "Still down; issue #$open is already open."
+            fi
+          elif [ -n "$open" ]; then
+            gh issue comment "$open" --body "The site is healthy again at $now."
+            gh issue close "$open"
+          else
+            echo "Healthy."
+          fi
