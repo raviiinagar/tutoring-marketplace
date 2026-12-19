@@ -1,6 +1,8 @@
 name: Uptime check
-# Every 5 minutes (GitHub may start scheduled runs a few minutes late), check the public site and,
-# through it, the API and its database. An outage opens one "[uptime]" issue assigned to the owner,
+# About every 5 minutes, check the public site and, through it, the API and its database.
+# GitHub starts a "*/5" schedule only every few hours, so each check starts the next one itself. The
+# "uptime-interval" environment holds that run for 5 minutes (its wait timer) without using a
+# runner. The schedule only restarts the chain if it ever breaks. An outage opens one "[uptime]" issue assigned to the owner,
 # which notifies them once; when the site recovers, the issue is commented on and closed. The job
 # itself stays green while the site is down, so an outage does not send an email every 5 minutes.
 on:
@@ -9,13 +11,34 @@ on:
   workflow_dispatch:
 permissions:
   issues: write
-concurrency:
-  group: uptime
-  cancel-in-progress: false
+  actions: write
 jobs:
-  check:
+  restart:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start the chain of checks if none is waiting or running
+        run: |
+          active=$(gh run list --workflow uptime.yml --event workflow_dispatch --limit 20 \
+            --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$active" -gt 0 ]; then
+            echo "The chain is running."
+          else
+            gh workflow run uptime.yml --ref "$GITHUB_REF_NAME"
+          fi
+
+  check:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    environment:
+      name: uptime-interval
+      deployment: false
+    # A site that hangs takes almost 10 minutes to fail every attempt; the issue must still open.
+    timeout-minutes: 15
     env:
       SITE: https://tutor-marketplace-ravii-preview.tutoring-marketplace-ravii-preview.workers.dev
       # Cloudflare rejects requests without a browser user agent.
@@ -24,6 +47,12 @@ jobs:
       GH_REPO: ${{ github.repository }}
       OWNER: ${{ github.repository_owner }}
     steps:
+      - name: Measure the wait
+        id: wait
+        run: |
+          started=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          echo "seconds=$(( $(date +%s) - $(date -d "$started" +%s) ))" >> "$GITHUB_OUTPUT"
+
       - name: Check the site and API health
         id: probe
         run: |
@@ -72,4 +101,23 @@ jobs:
             gh issue close "$open"
           else
             echo "Healthy."
+          fi
+
+      - name: Start the next check
+        if: always()
+        env:
+          WAITED: ${{ steps.wait.outputs.seconds }}
+        run: |
+          # Without the wait timer the chain would loop without a pause, so leave it to the schedule.
+          if [ "${WAITED:-0}" -lt 240 ]; then
+            echo "::warning::The uptime-interval environment did not wait 5 minutes; not chaining."
+            exit 0
+          fi
+          others=$(gh run list --workflow uptime.yml --event workflow_dispatch --limit 20 \
+            --json databaseId,status \
+            --jq "[.[] | select(.status != \"completed\" and .databaseId != $GITHUB_RUN_ID)] | length")
+          if [ "$others" -gt 0 ]; then
+            echo "Another check is already waiting."
+          else
+            gh workflow run uptime.yml --ref "$GITHUB_REF_NAME"
           fi
