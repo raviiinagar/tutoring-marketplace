@@ -698,7 +698,7 @@ export function CommunityHub() {
           : (result.data.channels.find((c) => c.slug === "general") ?? result.data.channels[0])?.id,
       );
     } else if (result.error.kind === "http" && result.error.status === 401)
-      window.location.assign("/auth/signin");
+      window.location.assign("/auth/signin?next=%2Fcommunity");
     else setError(describeFailure(result.error));
   }, []);
   useEffect(() => {

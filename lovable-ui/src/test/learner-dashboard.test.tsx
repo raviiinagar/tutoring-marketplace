@@ -185,7 +185,14 @@ it("clears the dashboard and redirects when a private endpoint returns 401", asy
     error: { kind: "http", status: 401, code: "UNAUTHENTICATED", message: "Sign in" },
   });
   mount(<LearnerDashboard />);
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/signin", replace: true }));
+  // ADR0024: sign-in returns to the page the session ended on.
+  await waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/auth/signin",
+      search: { next: window.location.pathname + window.location.search },
+      replace: true,
+    }),
+  );
   expect(screen.queryByText("Fictional Learner")).toBeNull();
 });
 it("always keeps one role and updates the shared session after an explicit role change", async () => {

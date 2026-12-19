@@ -2,6 +2,7 @@
  * Typed adapter for the Tutor Marketplace NestJS API.
  * Sessions live in an HttpOnly cookie set by the backend; this module never reads or stores tokens.
  */
+import { forgetAccountHint, rememberAccountHint } from "./account-hint";
 
 export type AdminAccount = {
   id: string;
@@ -56,6 +57,8 @@ export type User = {
   roles: ("LEARNER" | "TUTOR")[];
   /** False until the account has chosen Learn or Teach (ADR0021). Older responses omit it. */
   roles_chosen?: boolean;
+  /** Student or Teacher mode, as last chosen (ADR0024). Older responses omit it. */
+  active_mode?: "student" | "teacher";
 };
 export type AccountSession = {
   id: string;
@@ -952,7 +955,7 @@ export function apiBaseUrl(): string {
 }
 
 export async function request<T>(
-  method: "GET" | "POST" | "DELETE",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
   binary = false,
@@ -1990,11 +1993,17 @@ export const api = {
           ok: false,
           error: { kind: "unavailable" },
         }),
-  register: (input: { display_name: string; email: string; password: string }) =>
+  register: (input: {
+    display_name: string;
+    email: string;
+    password: string;
+    intent?: "learn" | "teach";
+  }) =>
     request<CodeMessage>("POST", "/v1/auth/registrations", {
       display_name: input.display_name,
       email: input.email,
       password: input.password,
+      ...(input.intent ? { intent: input.intent } : {}),
     }),
   resendVerification: (email: string) =>
     request<CodeMessage>("POST", "/v1/auth/verification-emails", { email }),
@@ -2491,7 +2500,27 @@ export const api = {
       "GET",
       "/v1/me/contact-requests/" + encodeURIComponent(id),
     ),
-  me: () => request<{ user: User }>("GET", "/v1/me"),
+  /**
+   * The signed-in account. It asks the session check (ADR0024), which answers a visitor with
+   * 200 and no account, so a signed-out visit logs no failed request; callers still receive the
+   * same 401 result as before. Each answer refreshes or clears the header's account hint.
+   */
+  me: async (): Promise<ApiResult<{ user: User }>> => {
+    const result = await request<{ user: User | null }>("GET", "/v1/auth/session");
+    if (!result.ok) return result;
+    if (!result.data.user) {
+      if (!import.meta.env.SSR) forgetAccountHint();
+      return {
+        ok: false,
+        error: { kind: "http", status: 401, code: "UNAUTHENTICATED", message: "Please sign in." },
+      };
+    }
+    if (!import.meta.env.SSR) rememberAccountHint(result.data.user);
+    return { ok: true, status: result.status, data: { user: result.data.user } };
+  },
+  /** Remembers Student or Teacher mode (ADR0024). */
+  setMode: (mode: "student" | "teacher") =>
+    request<{ user: User }>("PATCH", "/v1/me/mode", { mode }),
   recoveryEmail: (email: string) =>
     request<CodeMessage>("POST", "/v1/auth/recovery-emails", { email }),
   resetPassword: (token: string, password: string) =>

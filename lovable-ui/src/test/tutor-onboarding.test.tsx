@@ -6,6 +6,7 @@ import { api, type TutorState, type TutorClaim } from "@/lib/api";
 import { TutorOnboarding } from "@/components/tutor-onboarding";
 
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
   Link: ({
     to,
     children,
@@ -199,9 +200,22 @@ beforeEach(() => {
     status: 200,
     data: { draft: null },
   });
+  // The teaching pages are private (ADR0024): the fixture is a signed-in fictional Tutor.
   vi.spyOn(api, "me").mockResolvedValue({
-    ok: false,
-    error: { kind: "http", status: 401, code: "UNAUTHENTICATED", message: "Sign in." },
+    ok: true,
+    status: 200,
+    data: {
+      user: {
+        id: "fictional-onboarding-tutor",
+        display_name: "Fictional Tutor",
+        email: "tutor@example.test",
+        email_verified: true,
+        created_at: "2026-11-05",
+        roles: ["TUTOR"],
+        roles_chosen: true,
+        active_mode: "teacher",
+      },
+    },
   });
 });
 afterEach(() => {

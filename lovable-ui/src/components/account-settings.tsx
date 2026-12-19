@@ -26,6 +26,8 @@ import { AccountPhotoCard } from "./account-photo-card";
 import { RoleChooser } from "./role-chooser";
 import { accountSessionKey } from "@/lib/session";
 import { siteFeatures } from "@/lib/site-visibility";
+import { clearSignedInState } from "@/lib/account-mode";
+import { signInHere } from "@/lib/sign-in";
 
 /** OpenStreetMap embed around a city (about 10 km across) with a marker at its centre. */
 function osmEmbed({ latitude, longitude }: { latitude: number; longitude: number }) {
@@ -107,8 +109,7 @@ export function AccountSettings() {
       if (!active.current || attempt !== generation.current) return;
       setHasStaff(staff.ok);
       if (listed.ok) setSessions(listed.data.sessions);
-      else if (listed.error.kind === "http" && listed.error.status === 401)
-        navigate({ to: "/auth/signin", replace: true });
+      else if (listed.error.kind === "http" && listed.error.status === 401) navigate(signInHere());
       else setSecurityError(describeFailure(listed.error));
       if (notifications.ok) {
         if (preferenceAttempt === preferenceEpoch.current && !preferenceDirty.current)
@@ -127,7 +128,7 @@ export function AccountSettings() {
       setHasStaff(false);
       actor.current = undefined;
       queryClient.setQueryData(accountSessionKey, res);
-      navigate({ to: "/auth/signin", replace: true });
+      navigate(signInHere());
     } else {
       setUser(null);
       setSessions([]);
@@ -171,8 +172,7 @@ export function AccountSettings() {
         queryClient.setQueryData(accountSessionKey, result);
       } else {
         setUser(previous);
-        if (result.error.kind === "http" && result.error.status === 401)
-          navigate({ to: "/auth/signin", replace: true });
+        if (result.error.kind === "http" && result.error.status === 401) navigate(signInHere());
         else setSecurityError(describeFailure(result.error));
       }
     });
@@ -183,8 +183,7 @@ export function AccountSettings() {
       const result = id ? await api.revokeSession(id) : await api.revokeOthers();
       if (!active.current || actor.current !== forAccount) return;
       if (result.ok) await load();
-      else if (result.error.kind === "http" && result.error.status === 401)
-        navigate({ to: "/auth/signin", replace: true });
+      else if (result.error.kind === "http" && result.error.status === 401) navigate(signInHere());
       else setSecurityError(describeFailure(result.error));
     });
 
@@ -193,13 +192,8 @@ export function AccountSettings() {
       setSignOutError(undefined);
       const res = await api.signOut();
       if (res.ok) {
-        await queryClient.cancelQueries({ queryKey: accountSessionKey });
-        queryClient.setQueryData(accountSessionKey, {
-          ok: false,
-          error: { kind: "http", status: 401, code: "UNAUTHENTICATED", message: "Please sign in." },
-        });
-        setUser(null);
-        navigate({ to: "/auth/signin", replace: true });
+        await navigate({ to: "/auth/signin", replace: true });
+        await clearSignedInState(queryClient);
       } else setSignOutError(describeFailure(res.error));
     });
 
@@ -216,7 +210,7 @@ export function AccountSettings() {
         queryClient.setQueryData(accountSessionKey, result);
         setProfileNotice("General information saved.");
       } else if (result.error.kind === "http" && result.error.status === 401) {
-        void navigate({ to: "/auth/signin", replace: true });
+        void navigate(signInHere());
       } else setProfileError(describeFailure(result.error));
     });
   const savePreferences = () =>
@@ -233,13 +227,13 @@ export function AccountSettings() {
         preferenceDirty.current = false;
         setPreferenceNotice("Notification preferences saved.");
       } else if (result.error.kind === "http" && result.error.status === 401) {
-        void navigate({ to: "/auth/signin", replace: true });
+        void navigate(signInHere());
       } else setPreferenceError(describeFailure(result.error));
     });
 
   if (!user)
     return (
-      <AuthShell title="Your account">
+      <AuthShell signInRequired title="Your account">
         {loadError ? (
           <div className="space-y-5">
             <Notice tone="error">{loadError}</Notice>
@@ -263,7 +257,7 @@ export function AccountSettings() {
   const tutor = user.roles.includes("TUTOR");
   const card = "acc-card min-w-0";
   return (
-    <AuthShell reference dashboard title="My Account">
+    <AuthShell signInRequired reference dashboard title="My Account">
       <div className="acc-page">
         <div className="mb-6">
           <RoleChooser

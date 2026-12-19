@@ -44,10 +44,8 @@ export function TeacherSearchBar({
     }>(),
     [locationRetry, setLocationRetry] = useState(0),
     [selectedTermId, setSelectedTermId] = useState<string>(),
-    [error, setError] = useState<string>(),
-    [ready, setReady] = useState(false);
+    [error, setError] = useState<string>();
   const initialKey = JSON.stringify(initial);
-  useEffect(() => setReady(true), []);
   useEffect(() => {
     setSubject(
       catalogue?.terms.find((t) => t.id === (initial.subject_id || initial.exam_id))?.label ||
@@ -203,8 +201,11 @@ export function TeacherSearchBar({
         if (!root.current?.contains(e.relatedTarget as Node | null)) setMenu(undefined);
       }}
     >
+      {/* A plain GET form, so a search works even before the page's script has loaded. */}
       <form
         className="market-search location-search-form"
+        action="/tutors"
+        method="get"
         onSubmit={submit}
         aria-label="Find a teacher"
       >
@@ -225,9 +226,9 @@ export function TeacherSearchBar({
             }
             maxLength={100}
             placeholder="Try “Maths”"
+            name="subject_text"
             value={subject}
             autoComplete="off"
-            disabled={!ready || !catalogue}
             onFocus={() => {
               setMenu("subject");
               setActive(0);
@@ -278,7 +279,6 @@ export function TeacherSearchBar({
             placeholder="City, area or Online"
             value={place}
             autoComplete="off"
-            disabled={!ready}
             onFocus={() => {
               setMenu("location");
               setActive(0);
@@ -312,7 +312,6 @@ export function TeacherSearchBar({
         <button
           type="submit"
           className="market-search-button inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground"
-          disabled={!ready || !catalogue}
         >
           Search <ArrowRight aria-hidden className="size-4" />
         </button>

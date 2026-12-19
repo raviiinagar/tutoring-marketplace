@@ -163,7 +163,14 @@ it("redirects an expired account session to sign in", async () => {
     error: { kind: "http", status: 401, code: "UNAUTHENTICATED", message: "Please sign in." },
   });
   render(<Connections />);
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/signin", replace: true }));
+  // ADR0024: sign-in returns to the page the session ended on.
+  await waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/auth/signin",
+      search: { next: window.location.pathname + window.location.search },
+      replace: true,
+    }),
+  );
 });
 
 it("gives an empty Tutor inbox its own copy and a focused link to Enquiries", async () => {

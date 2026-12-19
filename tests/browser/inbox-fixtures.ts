@@ -109,7 +109,7 @@ export async function inboxFixtures(
       path = url.pathname;
     let body: unknown,
       status = 200;
-    if (path === "/v1/me")
+    if (path === "/v1/me" || path === "/v1/auth/session")
       body = {
         user: {
           id: "fictional-inbox-user",

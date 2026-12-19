@@ -29,6 +29,7 @@ import {
   teachesInPerson,
   teachingModeLabel,
 } from "@/lib/offer-labels";
+import { signInHere } from "@/lib/sign-in";
 const initial: TeachingOffer = {
   title: "",
   description: "",
@@ -177,11 +178,11 @@ export function TutorListingsPage() {
   const account = useTutorAccount(),
     navigate = useNavigate();
   useEffect(() => {
-    if (account.anonymous) void navigate({ to: "/auth/signin", replace: true });
+    if (account.anonymous) void navigate(signInHere());
   }, [account.anonymous, navigate]);
   if (!account.user)
     return (
-      <AuthShell title="My ads">
+      <AuthShell signInRequired title="My ads">
         {account.error ? (
           <>
             <Notice tone="error">{account.error}</Notice>
@@ -194,7 +195,7 @@ export function TutorListingsPage() {
     );
   if (!account.user.roles.includes("TUTOR"))
     return (
-      <AuthShell title="Start teaching">
+      <AuthShell signInRequired title="Start teaching">
         <p className="text-muted-foreground">
           You have not started a teaching introduction yet. Nothing is published while you work on
           it, and you keep using the same account to learn.
@@ -1163,7 +1164,7 @@ export function TutorListingsManager({
   return shell ? (
     shell(content)
   ) : (
-    <AuthShell dashboard title="My ads">
+    <AuthShell signInRequired dashboard title="My ads">
       {content}
     </AuthShell>
   );

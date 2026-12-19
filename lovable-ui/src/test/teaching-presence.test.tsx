@@ -3,7 +3,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api, type User } from "@/lib/api";
 import { accountSessionKey } from "@/lib/session";
-import { landingAfterSignIn, summarizeListings } from "@/lib/teaching-presence";
+import { summarizeListings } from "@/lib/teaching-presence";
+import { landingFor } from "@/lib/account-mode";
 import { WorkspaceNavigation } from "@/components/workspace-navigation";
 import { TutorWorkspaceNavigation } from "@/components/tutor-workspace-navigation";
 import { TeachingCard } from "@/components/teaching-card";
@@ -76,7 +77,7 @@ it("shows the teaching tabs as soon as any ad exists, a private draft included",
   listingsOf([ad("DRAFT")]);
   mount(tutor, <WorkspaceNavigation />);
   expect(await screen.findByRole("link", { name: "My ads" })).toHaveProperty("href");
-  expect(screen.getByRole("link", { name: "Switch to teaching" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Switch to teaching" })).toBeTruthy();
   // ADR0021: Evaluations only matter once an ad is online.
   expect(screen.queryByRole("link", { name: "Evaluations" })).toBeNull();
 });
@@ -95,15 +96,14 @@ it("keeps the learner tabs for a tutor with no ads", async () => {
   mount(tutor, <WorkspaceNavigation />);
   await waitFor(() => expect(spy).toHaveBeenCalled());
   expect(screen.queryByRole("link", { name: "My ads" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Switch to teaching" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Switch to teaching" })).toBeTruthy();
 });
 
 it("offers a way back to learning from the teaching navigation", () => {
   listingsOf([]);
   mount(tutor, <TutorWorkspaceNavigation />);
-  expect(screen.getByRole("link", { name: "Switch to learning" }).getAttribute("href")).toBe(
-    "/account",
-  );
+  // ADR0024: the switch saves Student mode, so it is a button rather than a plain link.
+  expect(screen.getByRole("button", { name: "Switch to learning" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Evaluations" })).toBeNull();
 });
 
@@ -111,33 +111,38 @@ it("shows a teaching-only account only teaching tools", () => {
   listingsOf([]);
   mount({ ...tutor, roles: ["TUTOR"] }, <TutorWorkspaceNavigation />);
   expect(screen.getByRole("link", { name: "My ads" })).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "Switch to learning" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Switch to learning" })).toBeNull();
 });
 
-it("lands on the teaching dashboard only for accounts that own an ad", async () => {
-  listingsOf([ad("DRAFT")]);
-  expect(await landingAfterSignIn(tutor)).toBe("/tutor/dashboard");
-  vi.restoreAllMocks();
-  listingsOf([]);
-  expect(await landingAfterSignIn(tutor)).toBe("/account");
-  vi.restoreAllMocks();
-  const spy = listingsOf([ad("PUBLISHED")]);
-  expect(await landingAfterSignIn(learner)).toBe("/account");
-  expect(spy).not.toHaveBeenCalled();
-  vi.restoreAllMocks();
-  vi.spyOn(api, "listings").mockRejectedValue(new Error("offline"));
-  expect(await landingAfterSignIn(tutor)).toBe("/account");
+it("lands on the dashboard of the saved mode after sign-in (ADR0024)", () => {
+  expect(landingFor({ ...tutor, active_mode: "teacher" })).toBe("/tutor/dashboard");
+  expect(landingFor({ ...tutor, active_mode: "student" })).toBe("/account");
+  expect(landingFor({ ...learner, active_mode: "student" })).toBe("/account");
+  // Teacher mode without any teaching yet: the dashboard offers "Start teaching".
+  expect(landingFor({ ...learner, roles_chosen: true, active_mode: "teacher" })).toBe(
+    "/tutor/dashboard",
+  );
+  // A new "Become a Tutor" account goes straight to its first ad.
+  expect(landingFor({ ...learner, roles_chosen: false, active_mode: "teacher" })).toBe("/tutor");
+  // Older responses without a mode: an account that only teaches is a Teacher.
+  expect(landingFor({ ...tutor, roles: ["TUTOR"], roles_chosen: true })).toBe("/tutor/dashboard");
 });
 
-it("sends a new account to choose its roles, and a teaching-only one to its teaching", async () => {
-  const spy = listingsOf([]);
-  expect(await landingAfterSignIn({ ...tutor, roles_chosen: false })).toBe("/account/settings");
-  expect(spy).not.toHaveBeenCalled();
-  const teacher = { ...tutor, roles: ["TUTOR"] as User["roles"], roles_chosen: true };
-  expect(await landingAfterSignIn(teacher)).toBe("/tutor");
-  vi.restoreAllMocks();
-  listingsOf([ad("DRAFT")]);
-  expect(await landingAfterSignIn(teacher)).toBe("/tutor/dashboard");
+it("sends a new account to choose its roles, and honours only a same-site requested page", () => {
+  expect(landingFor({ ...learner, roles_chosen: false, active_mode: "student" })).toBe(
+    "/account/settings",
+  );
+  expect(landingFor({ ...tutor, active_mode: "teacher" }, "/tutor/listings?ad=1")).toBe(
+    "/tutor/listings?ad=1",
+  );
+  for (const unsafe of [
+    "https://evil.example/",
+    "//evil.example",
+    "/\\evil",
+    "/auth/signin",
+    "javascript:alert(1)",
+  ])
+    expect(landingFor({ ...tutor, active_mode: "student" }, unsafe)).toBe("/account");
 });
 
 it("teaching card: drafts only means nothing is public", async () => {

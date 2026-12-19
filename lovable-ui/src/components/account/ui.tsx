@@ -22,10 +22,12 @@ import {
   Eye,
   EyeOff,
   Heart,
+  LogOut,
   Menu,
   MessageSquarePlus,
   MessagesSquare,
   Search,
+  Settings,
   X,
 } from "lucide-react";
 import { AnnouncementTicker } from "@/components/beta-announcements";
@@ -34,7 +36,7 @@ import { homepageSections, siteFeatures } from "@/lib/site-visibility";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { api, describeFailure, type Catalogue } from "@/lib/api";
+import { api, describeFailure, type Catalogue, type User } from "@/lib/api";
 import { TeacherSearchBar } from "@/components/teacher-search-bar";
 import {
   Dialog,
@@ -46,9 +48,19 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { readAccountHint, type AccountHint } from "@/lib/account-hint";
+import {
+  accountModeOf,
+  useModeSync,
+  useSignOutEverywhere,
+  useSwitchMode,
+} from "@/lib/account-mode";
 import { accountSessionKey } from "@/lib/session";
+import { signInHere } from "@/lib/sign-in";
 import { useTeachingPresence } from "@/lib/teaching-presence";
 import { AccountModeButtons, AccountModeMenu } from "@/components/account-mode-switch";
 import { WorkspaceNavigation } from "@/components/workspace-navigation";
@@ -153,7 +165,11 @@ export function SiteHeader({
   const menuButton = useRef<HTMLButtonElement>(null),
     searchButton = useRef<HTMLButtonElement | null>(null);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [hint, setHint] = useState<AccountHint | null>(null);
+  useEffect(() => {
+    setMounted(true);
+    setHint(readAccountHint());
+  }, []);
   useEffect(() => {
     const scroll = () => setScrolled(window.scrollY > 300);
     scroll();
@@ -193,18 +209,18 @@ export function SiteHeader({
   });
   const user = session.data?.ok ? session.data.data.user : null;
   const pending = !mounted || session.isPending;
+  // ADR0024: while the session check loads, a signed-in browser draws from its hint, never from
+  // the signed-out state.
+  const mode = user ? accountModeOf(user) : pending ? hint?.mode : undefined;
+  const teacherMode = mode === "teacher";
   const beta = useBetaFeatures();
   // Help explains the steps on the homepage; while those are hidden it opens Support instead.
   const helpHref = homepageSections.howItWorks ? "/#how-it-works" : "/support";
   // ADR0021 (owner's choice): "Become a Tutor" until the account has an ad online, then
   // "Teaching dashboard". Before publishing it opens /tutor, where a new Tutor chooses how
   // to create the ad and a started one continues it.
-  const { summary: teaching, learnerOnly } = useTeachingPresence();
-  const published = (teaching?.online ?? 0) > 0;
-  const teacherPath = !user ? "/auth/signup" : published ? "/tutor/dashboard" : "/tutor";
-  const teacherLabel = published ? "Teaching dashboard" : "Become a Tutor";
-  const teacherHash = "";
-  const showSearch = !homepage || scrolled;
+  // ADR0024: Teacher mode has no learner search or Saved Tutors; it shows the Tutor's ads instead.
+  const showSearch = (!homepage || scrolled) && !teacherMode;
   // Each mode shows only its own links; teaching-only accounts have no learner pages.
   const learns = !user || user.roles.includes("LEARNER");
   const openSearch = (button: HTMLButtonElement) => {
@@ -269,29 +285,43 @@ export function SiteHeader({
             >
               <CircleHelp aria-hidden className="size-5" />
             </a>
-            {accountStyle && user
-              ? learns && (
-                  <Link
-                    to="/saved-tutors"
-                    aria-label="Saved Tutors"
-                    className="reference-header-icon"
-                  >
-                    <Heart aria-hidden className="size-5" />
-                  </Link>
-                )
-              : !learnerOnly && (
-                  <Link
-                    to={teacherPath}
-                    hash={teacherHash}
-                    className="header-nav-pill inline-flex min-h-11 items-center rounded-full px-5"
-                  >
-                    {teacherLabel}
-                  </Link>
-                )}
+            {pending ? null : user && teacherMode ? (
+              <Link
+                to="/tutor/listings"
+                className="header-nav-pill inline-flex min-h-11 items-center rounded-full px-5"
+              >
+                My ads
+              </Link>
+            ) : accountStyle && user ? (
+              learns && (
+                <Link
+                  to="/saved-tutors"
+                  aria-label="Saved Tutors"
+                  className="reference-header-icon"
+                >
+                  <Heart aria-hidden className="size-5" />
+                </Link>
+              )
+            ) : (
+              <BecomeTutorAction className="header-nav-pill inline-flex min-h-11 items-center rounded-full px-5" />
+            )}
             {pending ? (
-              <span role="status" className="text-sm text-muted-foreground">
-                Checking account...
-              </span>
+              hint ? (
+                <span
+                  role="status"
+                  aria-label="Checking account"
+                  className="header-nav-pill inline-flex h-11 items-center gap-2 rounded-full px-5"
+                >
+                  <Menu aria-hidden className="size-5" />
+                  <span aria-hidden className="reference-account-initial">
+                    {hint.initial}
+                  </span>
+                </span>
+              ) : (
+                <span role="status" className="text-sm text-muted-foreground">
+                  Checking account...
+                </span>
+              )
             ) : user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -333,6 +363,14 @@ export function SiteHeader({
                   {/* Only the Student / Teacher switch (owner, 28 Nov 2026): each side's
                       dashboard navigation has the rest. */}
                   <AccountModeMenu user={user} />
+                  <DropdownMenuSeparator className="my-2" />
+                  <DropdownMenuItem asChild className="min-h-11 gap-3 rounded-xl px-3">
+                    <Link to="/account/settings">
+                      <Settings aria-hidden className="size-4" />
+                      Account settings
+                    </Link>
+                  </DropdownMenuItem>
+                  <SignOutAction menu />
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
@@ -367,6 +405,10 @@ export function SiteHeader({
                 <X />
               ) : user ? (
                 <AccountAvatar decorative user={user} className="reference-account-initial" />
+              ) : pending && hint ? (
+                <span aria-hidden className="reference-account-initial">
+                  {hint.initial}
+                </span>
               ) : (
                 <Menu />
               )}
@@ -398,20 +440,28 @@ export function SiteHeader({
                 </Link>
               </div>
             )}
-            <Link to="/tutors">Find Tutors</Link>
-            {homepageSections.subjectExplorer && <a href="/#subjects">Explore subjects</a>}
+            {teacherMode ? (
+              <Link to="/tutor/listings">My ads</Link>
+            ) : (
+              <Link to="/tutors">Find Tutors</Link>
+            )}
+            {homepageSections.subjectExplorer && !teacherMode && (
+              <a href="/#subjects">Explore subjects</a>
+            )}
             {beta.community && <Link to="/community">Community</Link>}
             {beta.feedback && <Link to="/feedback">Beta feedback</Link>}
             <a href={helpHref}>Help</a>
-            {learns && !learnerOnly && (
-              <Link to={teacherPath} hash={teacherHash}>
-                {teacherLabel}
-              </Link>
-            )}
+            {learns && !teacherMode && !pending && <BecomeTutorAction />}
             {pending ? (
               <span role="status">Checking account...</span>
             ) : user ? (
-              <AccountModeButtons user={user} onDone={() => setOpen(false)} />
+              <>
+                <AccountModeButtons user={user} onDone={() => setOpen(false)} />
+                <div className="grid gap-4 border-t pt-5">
+                  <Link to="/account/settings">Account settings</Link>
+                  <SignOutAction />
+                </div>
+              </>
             ) : (
               <>
                 <Link to="/saved-tutors">Saved Tutors</Link>
@@ -435,7 +485,6 @@ export function SiteHeader({
 
 /** The site footer, shared by every member and public page. */
 export function SiteFooter() {
-  const { learnerOnly } = useTeachingPresence();
   return (
     <footer className="site-footer border-t bg-background">
       <div className="mx-auto flex max-w-[1184px] flex-wrap items-center justify-between gap-4 px-5 py-7 sm:px-6">
@@ -450,11 +499,7 @@ export function SiteFooter() {
           <Link to="/tutors" className="inline-flex min-h-11 items-center">
             Find Tutors
           </Link>
-          {!learnerOnly && (
-            <Link to="/tutor" className="inline-flex min-h-11 items-center">
-              Become a Tutor
-            </Link>
-          )}
+          <BecomeTutorAction className="inline-flex min-h-11 items-center" label="Become a Tutor" />
           {siteFeatures.community && (
             <Link to="/community" className="inline-flex min-h-11 items-center">
               Community
@@ -472,17 +517,122 @@ export function SiteFooter() {
   );
 }
 
-/** Shown in place of a private page's content while a signed-out visitor is sent to sign-in. */
+/**
+ * "Become a Tutor", the same everywhere (ADR0024): a visitor signs up to teach; a signed-in
+ * account switches to Teacher mode. An account that chose Learn is not invited to teach
+ * (owner, 21 Nov 2026). Once an ad is online it reads "Teaching dashboard".
+ */
+export function BecomeTutorAction({
+  className,
+  label,
+  children,
+}: {
+  className?: string;
+  label?: string;
+  children?: ReactNode;
+}) {
+  const session = useQuery({
+    queryKey: accountSessionKey,
+    queryFn: api.me,
+    enabled: false,
+    retry: false,
+  });
+  const user = session.data?.ok ? session.data.data.user : null;
+  const { summary, learnerOnly } = useTeachingPresence();
+  if (learnerOnly) return null;
+  const text =
+    children ?? label ?? ((summary?.online ?? 0) > 0 ? "Teaching dashboard" : "Become a Tutor");
+  if (!user)
+    return (
+      <Link to="/auth/signup" search={{ intent: "teach" }} className={className}>
+        {text}
+      </Link>
+    );
+  return (
+    <SwitchToTeacher user={user} className={className}>
+      {text}
+    </SwitchToTeacher>
+  );
+}
+
+function SwitchToTeacher({
+  user,
+  className,
+  children,
+}: {
+  user: User;
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  const { busy, error, switchMode } = useSwitchMode();
+  return (
+    <>
+      <button
+        type="button"
+        className={cn("text-left", className)}
+        disabled={busy}
+        onClick={() => void switchMode("teacher", user)}
+      >
+        {children}
+      </button>
+      {error && (
+        <span role="alert" className="text-xs text-destructive">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** "Sign out" in the account menus: ends the session and opens the home page (ADR0024). */
+function SignOutAction({ menu = false }: { menu?: boolean }) {
+  const { busy, error, signOut } = useSignOutEverywhere();
+  return (
+    <>
+      {menu ? (
+        <DropdownMenuItem
+          className="min-h-11 gap-3 rounded-xl px-3"
+          disabled={busy}
+          onSelect={() => void signOut()}
+        >
+          <LogOut aria-hidden className="size-4" />
+          Sign out
+        </DropdownMenuItem>
+      ) : (
+        <button type="button" className="text-left" disabled={busy} onClick={() => void signOut()}>
+          Sign out
+        </button>
+      )}
+      {error && (
+        <p
+          role="alert"
+          className={menu ? "px-3 pb-2 text-xs text-destructive" : "text-xs text-destructive"}
+        >
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The only thing a private page shows while the session check loads (ADR0024). */
+function AccountLoader({ label = "Loading…" }: { label?: string }) {
+  return (
+    <div className="grid min-h-screen place-items-center bg-background px-5">
+      <p role="status" className="text-sm text-muted-foreground">
+        {label}
+      </p>
+    </div>
+  );
+}
+
+/** Sends a signed-out visitor on a private page to sign-in, then back to that page. */
 function SignInRedirect() {
   const navigate = useNavigate();
   useEffect(() => {
-    void navigate({ to: "/auth/signin", replace: true });
+    void navigate(signInHere());
   }, [navigate]);
-  return (
-    <p role="status" className="text-muted-foreground">
-      Redirecting to sign in…
-    </p>
-  );
+  return <AccountLoader label="Redirecting to sign in…" />;
 }
 
 export function AuthShell({
@@ -527,8 +677,8 @@ export function AuthShell({
     shellSession.data?.ok === false &&
     shellSession.data.error.kind === "http" &&
     shellSession.data.error.status === 401;
-  const content = signedOut ? <SignInRedirect /> : children;
   const shellUser = shellSession.data?.ok ? shellSession.data.data.user : null;
+  useModeSync(shellUser, ready ? window.location.pathname : undefined);
   // ADR0021: teaching-only accounts have no learner pages, so they keep the teaching bar.
   const teachingOnly =
     !!shellUser && shellUser.roles.includes("TUTOR") && !shellUser.roles.includes("LEARNER");
@@ -542,11 +692,15 @@ export function AuthShell({
   const accountPage = ready && !window.location.pathname.startsWith("/auth/");
   const referenceLayout = reference || tutorWorkspace;
   const workspaceBar = referenceLayout || accountPage;
+  // ADR0024: a private page renders nothing of itself (no header, workspace navigation or
+  // content) until the session check answers; a signed-out visitor goes to sign-in.
+  if (guarded && (!ready || shellSession.data === undefined)) return <AccountLoader />;
+  if (signedOut) return <SignInRedirect />;
   if (ready && window.location.pathname.startsWith("/staff"))
     return (
       <AccountReady.Provider value={ready}>
         <AdminShell title={title} intro={intro} footer={footer}>
-          {content}
+          {children}
         </AdminShell>
       </AccountReady.Provider>
     );
@@ -578,7 +732,7 @@ export function AuthShell({
                   {title}
                 </h1>
                 {intro && <div className="mt-1.5 text-muted-foreground">{intro}</div>}
-                <div className="mt-6">{content}</div>
+                <div className="mt-6">{children}</div>
                 {footer && (
                   <div className="mt-6 border-t pt-5 text-center text-muted-foreground">
                     {footer}
@@ -606,7 +760,7 @@ export function AuthShell({
                 {title}
               </h1>
               {intro && <div className="mt-3 text-muted-foreground">{intro}</div>}
-              <div className={reference ? "" : "mt-8"}>{content}</div>
+              <div className={reference ? "" : "mt-8"}>{children}</div>
             </div>
             {footer && (
               <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>

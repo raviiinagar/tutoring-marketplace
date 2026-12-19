@@ -2,6 +2,7 @@ import { RequestDeadline } from "@/components/request-deadline";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { api, describeFailure, type IncomingRequest } from "@/lib/api";
+import { signInHere } from "@/lib/sign-in";
 import { AuthShell, Notice, useSingleFlight } from "@/components/account/ui";
 import { Button } from "@/components/ui/button";
 import { connectionReason } from "@/components/connection-reason";
@@ -31,8 +32,7 @@ function Inbox() {
     if (r.ok) {
       setRows(r.data.requests);
       setNext(r.data.next_cursor || undefined);
-    } else if (r.error.kind === "http" && r.error.status === 401)
-      void navigate({ to: "/auth/signin", replace: true });
+    } else if (r.error.kind === "http" && r.error.status === 401) void navigate(signInHere());
     else setError(describeFailure(r.error));
     setLoading(false);
   }, [cursor, navigate]);
@@ -62,7 +62,7 @@ function Inbox() {
       }
     });
   return (
-    <AuthShell title="Enquiries from learners">
+    <AuthShell signInRequired title="Enquiries from learners">
       <p className="text-sm text-muted-foreground">
         Review learning goals and preferred times. Accepting creates a Connection when its access
         qualifies; it does not confirm a booked lesson.

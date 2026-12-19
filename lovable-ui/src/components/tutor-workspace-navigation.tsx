@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { accountSessionKey } from "@/lib/session";
 import { useTeachingPresence } from "@/lib/teaching-presence";
+import { ModeSwitchButton } from "./workspace-navigation";
 import { lazy, Suspense } from "react";
 
 const EnquiryCount = lazy(() => import("./enquiry-count"));
@@ -76,11 +77,7 @@ export function TutorWorkspaceNavigation() {
       >
         My account
       </Link>
-      {learns && (
-        <Link to="/account" className={`${linkClass} reference-workspace-switch`}>
-          Switch to learning
-        </Link>
-      )}
+      {user && learns && <ModeSwitchButton user={user} mode="student" label="Switch to learning" />}
     </nav>
   );
 }

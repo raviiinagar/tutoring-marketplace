@@ -11,6 +11,7 @@ import { ClassInvitations } from "@/components/class-invitations";
 import { InboxRequests } from "@/components/inbox-requests";
 import { InboxNextClass } from "@/components/inbox-next-class";
 import { useTutorAccount } from "@/lib/tutor-dashboard";
+import { signInHere } from "@/lib/sign-in";
 
 export type InboxView = "messages" | "details" | "classes";
 export function inboxSearch(search: Record<string, unknown>): {
@@ -93,7 +94,7 @@ export function Connections({
       } else if (result.error.kind === "http" && result.error.status === 401) {
         setRows([]);
         setNext(undefined);
-        void navigate({ to: "/auth/signin", replace: true });
+        void navigate(signInHere());
       } else setError(describeFailure(result.error));
       setLoading(false);
     },
@@ -179,6 +180,7 @@ export function Connections({
   };
   return (
     <AuthShell
+      signInRequired
       title="My messages"
       reference
       dashboard

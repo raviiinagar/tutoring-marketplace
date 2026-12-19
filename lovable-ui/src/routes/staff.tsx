@@ -12,6 +12,7 @@ import {
   type StaffScope,
   type StaffWorkspace,
 } from "@/lib/api";
+import { signInHere } from "@/lib/sign-in";
 import { AuthShell, Field, Notice, SubmitButton, useSingleFlight } from "@/components/account/ui";
 import { Button } from "@/components/ui/button";
 
@@ -44,7 +45,7 @@ function StaffConsole() {
   const fail = useCallback(
     (failure: ApiFailure) => {
       if (failure.kind === "http" && failure.status === 401 && failure.code === "UNAUTHENTICATED") {
-        void navigate({ to: "/auth/signin", replace: true });
+        void navigate(signInHere());
         return;
       }
       setError(describeFailure(failure));

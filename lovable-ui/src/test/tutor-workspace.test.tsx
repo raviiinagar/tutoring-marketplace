@@ -281,7 +281,14 @@ it("hides private workspace data and requests sign-in after a private 401", asyn
     error: { kind: "http", status: 401, code: "UNAUTHENTICATED", message: "Sign in" },
   });
   mount();
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/signin", replace: true }));
+  // ADR0024: sign-in returns to the page the session ended on.
+  await waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/auth/signin",
+      search: { next: window.location.pathname + window.location.search },
+      replace: true,
+    }),
+  );
   expect(screen.queryByRole("button", { name: "Manage my ads" })).toBeNull();
 });
 

@@ -1,17 +1,13 @@
-import { useState } from "react";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { BookOpenCheck, Check, GraduationCap } from "lucide-react";
-import { api, describeFailure, type User } from "@/lib/api";
-import { accountSessionKey } from "@/lib/session";
-import { useTeachingPresence } from "@/lib/teaching-presence";
+import type { User } from "@/lib/api";
+import { accountModeOf, useSwitchMode, type AccountMode } from "@/lib/account-mode";
 import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 
-export type AccountMode = "student" | "teacher";
+export type { AccountMode };
 
 const modes = [
   {
@@ -28,54 +24,22 @@ const modes = [
   },
 ] as const;
 
-/** The side the account is using now: Tutor pages are the teacher side. */
-export function currentAccountMode(user: Pick<User, "roles">, pathname: string): AccountMode {
-  if (pathname === "/tutor" || pathname.startsWith("/tutor/")) return "teacher";
-  return user.roles.includes("TUTOR") && !user.roles.includes("LEARNER") ? "teacher" : "student";
-}
-
 /**
- * "Use as: Student / Teacher" in the account menu (owner, 28 Nov 2026). Choosing a side opens
- * its dashboard, whose navigation has everything else. Switching never removes a role, so a
- * Tutor's ads stay online while they learn: Teacher opens /tutor (the Tutor role is recorded when
- * a first draft is saved, as before), and Student adds the Learner role only if it is missing.
+ * "Use as: Student / Teacher" (owner, 28 Nov 2026; ADR0024). The checked side is the account's
+ * saved mode, so it is the same on every page and after a reload. Choosing a side saves it and
+ * opens its dashboard; switching never removes a role.
  */
 function useSwitch(user: User, onDone?: () => void) {
-  const navigate = useNavigate();
-  const client = useQueryClient();
-  const { hasAds } = useTeachingPresence();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, switchMode } = useSwitchMode();
   const choose = async (mode: AccountMode) => {
-    setError(undefined);
-    if (mode === "teacher") {
-      onDone?.();
-      await navigate({
-        to: user.roles.includes("TUTOR") && hasAds ? "/tutor/dashboard" : "/tutor",
-      });
-      return;
-    }
-    if (!user.roles.includes("LEARNER")) {
-      setBusy(true);
-      const result = await api.changeRoles([...user.roles, "LEARNER"]);
-      setBusy(false);
-      if (!result.ok) {
-        setError(describeFailure(result.error));
-        return;
-      }
-      client.setQueryData(accountSessionKey, { ok: true, status: 200, data: result.data });
-    }
-    onDone?.();
-    await navigate({ to: "/account" });
+    if (await switchMode(mode, user)) onDone?.();
   };
-  return { busy, error, choose };
+  return { busy, error, choose, current: accountModeOf(user) };
 }
 
 /** Desktop: radio items inside the account dropdown. */
 export function AccountModeMenu({ user }: { user: User }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const current = currentAccountMode(user, pathname);
-  const { busy, error, choose } = useSwitch(user);
+  const { busy, error, choose, current } = useSwitch(user);
   return (
     <>
       <DropdownMenuLabel className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -115,9 +79,7 @@ export function AccountModeMenu({ user }: { user: User }) {
 
 /** Mobile: the same choice as two buttons in the mobile menu. */
 export function AccountModeButtons({ user, onDone }: { user: User; onDone: () => void }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const current = currentAccountMode(user, pathname);
-  const { busy, error, choose } = useSwitch(user, onDone);
+  const { busy, error, choose, current } = useSwitch(user, onDone);
   return (
     <div role="group" aria-labelledby="account-mode-title" className="grid gap-2 border-t pt-5">
       <p

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, describeFailure, type ApiFailure, type LearnerProfile } from "@/lib/api";
+import { signInHere } from "@/lib/sign-in";
 import { AuthShell, Field, Notice, SubmitButton, useSingleFlight } from "@/components/account/ui";
 import { Button } from "@/components/ui/button";
 
@@ -32,8 +33,7 @@ function Learners() {
   const { loading, run } = useSingleFlight();
   const fail = useCallback(
     (failure: ApiFailure) => {
-      if (failure.kind === "http" && failure.status === 401)
-        void navigate({ to: "/auth/signin", replace: true });
+      if (failure.kind === "http" && failure.status === 401) void navigate(signInHere());
       else setError(describeFailure(failure));
     },
     [navigate],
@@ -84,6 +84,7 @@ function Learners() {
     });
   return (
     <AuthShell
+      signInRequired
       title="Learner profile"
       footer={
         <Link to="/account" className="link">

@@ -43,14 +43,14 @@ import {FinancialEvents} from './financial-events.js';
 import {FinanceService} from './finance.js';
 import {FinanceController} from './finance-controller.js';
 import "reflect-metadata";
-import { Body, Catch, Controller, Delete, Get, HttpCode, HttpException, Inject, Module, Param, Post, Req, Res, type ArgumentsHost, type ExceptionFilter, type INestApplication } from "@nestjs/common";
+import { Body, Catch, Controller, Delete, Get, HttpCode, HttpException, Inject, Module, Param, Patch, Post, Req, Res, type ArgumentsHost, type ExceptionFilter, type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { raw, json, type Request, type Response } from "express";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { RegistrationSchema, LoginSchema, VerificationSchema, RecoverySchema, PasswordResetSchema, RolesSchema } from "@tutoring/contracts";
+import { RegistrationSchema, LoginSchema, VerificationSchema, RecoverySchema, PasswordResetSchema, RolesSchema, AccountModeSchema } from "@tutoring/contracts";
 import { z } from "zod";
 import { AuthService } from "./auth.js";
 import { sessionCookieName, type Config } from "./config.js";
@@ -164,6 +164,14 @@ class AccountController {
   }
   @Get("me")
   async me(@Req() request: AuthRequest) { return {user:await this.auth.account(sessionToken(request,this.config))}; }
+  // ADR0024: the site's session check. A visitor gets 200 with no account instead of a 401.
+  @Get("auth/session")
+  async session(@Req() request: AuthRequest) { return {user:await this.auth.session(sessionToken(request,this.config))}; }
+  @Patch("me/mode")
+  @HttpCode(200)
+  mode(@Body() body: unknown,@Req() request: AuthRequest) {
+    return this.auth.setMode(sessionToken(request,this.config),parse(AccountModeSchema,body).mode);
+  }
   @Post('me/profile')
   @HttpCode(200)
   profile(@Body() body: unknown,@Req() request: AuthRequest) {

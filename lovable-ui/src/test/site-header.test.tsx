@@ -25,11 +25,19 @@ vi.mock("@tanstack/react-router", async () => {
     }) => select({ location: { pathname: route.pathname } }),
     Link: React.forwardRef<
       HTMLAnchorElement,
-      React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; hash?: string }
-    >(({ to, hash, children, onClick, ...props }, ref) => (
+      React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+        to: string;
+        hash?: string;
+        search?: Record<string, string>;
+      }
+    >(({ to, hash, search, children, onClick, ...props }, ref) => (
       <a
         ref={ref}
-        href={to + (hash ? "#" + hash : "")}
+        href={
+          to +
+          (search && Object.keys(search).length ? "?" + new URLSearchParams(search) : "") +
+          (hash ? "#" + hash : "")
+        }
         {...props}
         onClick={(event) => {
           onClick?.(event);
@@ -75,6 +83,16 @@ function mount(homepage = false) {
   );
 }
 beforeEach(() => {
+  const store = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+      removeItem: (key: string) => void store.delete(key),
+      clear: () => store.clear(),
+    },
+  });
   Object.defineProperty(window, "scrollY", { configurable: true, value: 0, writable: true });
   Object.defineProperty(window, "innerWidth", { configurable: true, value: 390, writable: true });
   vi.spyOn(api, "me").mockResolvedValue(anonymous);
@@ -168,7 +186,7 @@ it("anonymous desktop navigation has own brand, help, teaching and one sign-in d
   await within(nav).findByRole("link", { name: "Sign in" });
   expect(within(nav).getByRole("link", { name: "Become a Tutor" })).toHaveAttribute(
     "href",
-    "/auth/signup",
+    "/auth/signup?intent=teach",
   );
   expect(within(nav).getByRole("link", { name: "Help" })).toHaveAttribute("href", "/#how-it-works");
   expect(within(nav).queryByRole("link", { name: "Join us" })).toBeNull();
@@ -204,103 +222,107 @@ const adsOf = (...ads: { status: string; eligible: boolean }[]) =>
     status: 200,
     data: { listings: ads, eligible_subject_ids: [], tutor_pro_active: false },
   } as never);
-it("the account menu only switches between Student and Teacher, keyboard accessible (owner, 28 Nov 2026)", async () => {
+const saveMode = () =>
+  vi.spyOn(api, "setMode").mockImplementation(async (mode) => ({
+    ok: true,
+    status: 200,
+    data: { user: { ...user, roles: ["LEARNER", "TUTOR"], active_mode: mode } },
+  }));
+const openAccountMenu = async () => {
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  fireEvent.keyDown(await within(nav).findByRole("button", { name: "T My account" }), {
+    key: "ArrowDown",
+  });
+  return screen.findByRole("menu");
+};
+it("the account menu shows the saved mode, plus Account settings and Sign out (ADR0024)", async () => {
   vi.mocked(api.me).mockResolvedValue({
     ok: true,
     status: 200,
-    data: { user: { ...user, roles: ["TUTOR"] } },
+    data: { user: { ...user, roles: ["TUTOR"], active_mode: "teacher" } },
   });
   adsOf({ status: "PUBLISHED", eligible: true });
+  const setMode = saveMode();
   mount();
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
-  const account = await within(nav).findByRole("button", { name: "T My account" });
-  // ADR0021: once an ad is online the header link becomes "Teaching dashboard".
-  expect(await within(nav).findByRole("link", { name: "Teaching dashboard" })).toHaveAttribute(
-    "href",
-    "/tutor/dashboard",
-  );
-  fireEvent.keyDown(account, { key: "ArrowDown" });
-  const menu = await screen.findByRole("menu");
+  const menu = await openAccountMenu();
   const student = within(menu).getByRole("menuitemradio", { name: /^Student/ });
   const teacher = within(menu).getByRole("menuitemradio", { name: /^Teacher/ });
-  // A teaching-only account is on the teacher side; nothing else is listed in the menu.
+  // On the home page, not a Tutor page: the tick comes from the saved mode, not the URL.
   expect(teacher).toHaveAttribute("aria-checked", "true");
   expect(student).toHaveAttribute("aria-checked", "false");
-  expect(within(menu).queryAllByRole("menuitem")).toHaveLength(0);
+  expect(within(menu).getByRole("menuitem", { name: "Account settings" })).toHaveAttribute(
+    "href",
+    "/account/settings",
+  );
+  expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
   fireEvent.click(teacher);
+  // Already in Teacher mode: it opens the teaching dashboard and saves nothing.
   await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/tutor/dashboard" }));
+  expect(setMode).not.toHaveBeenCalled();
   expect(api.changeRoles).not.toHaveBeenCalled();
-  expect(within(nav).queryByRole("link", { name: "Sign in" })).toBeNull();
 });
-it("choosing Student adds the Learner role without removing Teacher, so ads stay online", async () => {
+it("choosing Student adds the Learner role, saves Student mode and keeps the Tutor role", async () => {
   vi.mocked(api.me).mockResolvedValue({
     ok: true,
     status: 200,
-    data: { user: { ...user, roles: ["TUTOR"] } },
+    data: { user: { ...user, roles: ["TUTOR"], active_mode: "teacher" } },
   });
   vi.mocked(api.changeRoles).mockResolvedValue({
     ok: true,
     status: 200,
     data: { user: { ...user, roles: ["LEARNER", "TUTOR"] } },
   });
+  const setMode = saveMode();
   adsOf({ status: "PUBLISHED", eligible: true });
   mount();
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
-  fireEvent.keyDown(await within(nav).findByRole("button", { name: "T My account" }), {
-    key: "ArrowDown",
-  });
-  fireEvent.click(
-    within(await screen.findByRole("menu")).getByRole("menuitemradio", { name: /^Student/ }),
-  );
+  fireEvent.click(within(await openAccountMenu()).getByRole("menuitemradio", { name: /^Student/ }));
   await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/account" }));
   expect(api.changeRoles).toHaveBeenCalledExactlyOnceWith(["TUTOR", "LEARNER"]);
+  expect(setMode).toHaveBeenCalledExactlyOnceWith("student");
 });
-it("a Tutor who has not published yet still sees Become a Tutor, opening their set-up", async () => {
+it("the checked side follows the saved mode on a Tutor page too, and switching saves it", async () => {
   vi.mocked(api.me).mockResolvedValue({
     ok: true,
     status: 200,
-    data: { user: { ...user, roles: ["TUTOR"] } },
-  });
-  const listings = adsOf({ status: "DRAFT", eligible: false });
-  mount();
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
-  await within(nav).findByRole("button", { name: "T My account" });
-  await waitFor(() => expect(listings).toHaveBeenCalled());
-  expect(within(nav).getByRole("link", { name: "Become a Tutor" })).toHaveAttribute(
-    "href",
-    "/tutor",
-  );
-  expect(within(nav).queryByRole("link", { name: "Teaching dashboard" })).toBeNull();
-});
-it("an account that learns and teaches switches sides by page, without changing its roles", async () => {
-  vi.mocked(api.me).mockResolvedValue({
-    ok: true,
-    status: 200,
-    data: { user: { ...user, roles: ["LEARNER", "TUTOR"] } },
+    data: { user: { ...user, roles: ["LEARNER", "TUTOR"], active_mode: "student" } },
   });
   const listings = adsOf();
+  const setMode = saveMode();
   route.pathname = "/tutor/listings";
   try {
     mount();
     await waitFor(() => expect(listings).toHaveBeenCalled());
-    const nav = screen.getByRole("navigation", { name: "Main navigation" });
-    fireEvent.keyDown(await within(nav).findByRole("button", { name: "T My account" }), {
-      key: "ArrowDown",
-    });
-    const menu = await screen.findByRole("menu");
-    // On a Tutor page the teacher side is the current one.
-    expect(within(menu).getByRole("menuitemradio", { name: /^Teacher/ })).toHaveAttribute(
+    const menu = await openAccountMenu();
+    expect(within(menu).getByRole("menuitemradio", { name: /^Student/ })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /^Student/ }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/account" }));
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /^Teacher/ }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/tutor/dashboard" }));
+    expect(setMode).toHaveBeenCalledExactlyOnceWith("teacher");
     expect(api.changeRoles).not.toHaveBeenCalled();
   } finally {
     route.pathname = "/";
   }
 });
-it("a signed-in account that has not chosen Learn or Teach yet can still enter onboarding", async () => {
+it("Become a Tutor switches a signed-in account to Teacher mode", async () => {
+  vi.mocked(api.me).mockResolvedValue({
+    ok: true,
+    status: 200,
+    data: { user: { ...user, roles: ["LEARNER", "TUTOR"], active_mode: "student" } },
+  });
+  const listings = adsOf({ status: "DRAFT", eligible: false });
+  const setMode = saveMode();
+  mount();
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  await within(nav).findByRole("button", { name: "T My account" });
+  await waitFor(() => expect(listings).toHaveBeenCalled());
+  expect(within(nav).queryByRole("button", { name: "Teaching dashboard" })).toBeNull();
+  fireEvent.click(within(nav).getByRole("button", { name: "Become a Tutor" }));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/tutor/dashboard" }));
+  expect(setMode).toHaveBeenCalledExactlyOnceWith("teacher");
+});
+it("a signed-in account that has not chosen Learn or Teach yet can still start teaching", async () => {
   vi.mocked(api.me).mockResolvedValue({
     ok: true,
     status: 200,
@@ -309,10 +331,60 @@ it("a signed-in account that has not chosen Learn or Teach yet can still enter o
   mount();
   const nav = screen.getByRole("navigation", { name: "Main navigation" });
   await within(nav).findByRole("button", { name: "T My account" });
-  expect(within(nav).getByRole("link", { name: "Become a Tutor" })).toHaveAttribute(
-    "href",
-    "/tutor",
+  expect(within(nav).getByRole("button", { name: "Become a Tutor" })).toBeTruthy();
+});
+it("Teacher mode hides the learner search and Saved Tutors, and shows My ads", async () => {
+  vi.mocked(api.me).mockResolvedValue({
+    ok: true,
+    status: 200,
+    data: { user: { ...user, roles: ["LEARNER", "TUTOR"], active_mode: "teacher" } },
+  });
+  adsOf();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  render(
+    <QueryClientProvider client={client}>
+      <SiteHeader accountStyle />
+    </QueryClientProvider>,
   );
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  expect(await within(nav).findByRole("link", { name: "My ads" })).toHaveAttribute(
+    "href",
+    "/tutor/listings",
+  );
+  expect(screen.queryByRole("link", { name: "Saved Tutors" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /What would you like to learn/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Search for a teacher" })).toBeNull();
+});
+it("Sign out ends the session through the API and opens the home page", async () => {
+  vi.mocked(api.me).mockResolvedValue({
+    ok: true,
+    status: 200,
+    data: { user: { ...user, active_mode: "student" } },
+  });
+  const signOut = vi
+    .spyOn(api, "signOut")
+    .mockResolvedValue({ ok: true, status: 204, data: undefined });
+  window.localStorage.setItem("tm-account-hint", JSON.stringify({ initial: "T", mode: "student" }));
+  mount();
+  fireEvent.click(within(await openAccountMenu()).getByRole("menuitem", { name: "Sign out" }));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/" }));
+  expect(signOut).toHaveBeenCalledOnce();
+  expect(window.localStorage.getItem("tm-account-hint")).toBeNull();
+});
+it("while the session check loads, a signed-in browser shows its initial, never Become a Tutor", async () => {
+  window.localStorage.setItem("tm-account-hint", JSON.stringify({ initial: "T", mode: "teacher" }));
+  try {
+    vi.mocked(api.me).mockImplementation(() => new Promise(() => {}));
+    mount();
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(await within(nav).findByRole("status", { name: "Checking account" })).toHaveTextContent(
+      "T",
+    );
+    expect(screen.queryByRole("link", { name: "Become a Tutor" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /What would you like to learn/ })).toBeNull();
+  } finally {
+    window.localStorage.removeItem("tm-account-hint");
+  }
 });
 it("an account that chose Learn sees no Become a Tutor in the header, menu or footer", async () => {
   vi.mocked(api.me).mockResolvedValue({
@@ -347,9 +419,15 @@ it("signed-out visitors still see Become a Tutor in the footer", async () => {
   );
   const footer = screen.getByRole("navigation", { name: "Footer navigation" });
   await waitFor(() => expect(api.me).toHaveBeenCalled());
+  // ADR0024: the header and the footer both open sign-up to teach.
   expect(within(footer).getByRole("link", { name: "Become a Tutor" })).toHaveAttribute(
     "href",
-    "/tutor",
+    "/auth/signup?intent=teach",
+  );
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  expect(await within(nav).findByRole("link", { name: "Become a Tutor" })).toHaveAttribute(
+    "href",
+    "/auth/signup?intent=teach",
   );
 });
 it("mobile disclosure closes on links and Escape restores the opener", async () => {

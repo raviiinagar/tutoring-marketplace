@@ -120,6 +120,7 @@ export function TutorOnboarding() {
   if (state && catalogue && !p && !resumeSimpleSetup && !path)
     return (
       <AuthShell
+        signInRequired
         wide
         title="Become a Tutor"
         intro="Choose how you would like to create your teaching ad. Both ways are free."
@@ -131,6 +132,7 @@ export function TutorOnboarding() {
   if (state && catalogue && !p && path === "team")
     return (
       <AuthShell
+        signInRequired
         wide
         title="Send to our team"
         intro="We create and publish your teaching ad for you."
@@ -146,6 +148,7 @@ export function TutorOnboarding() {
   if (state && catalogue && (!p || resumeSimpleSetup))
     return (
       <AuthShell
+        signInRequired
         wide
         title="Create your teaching ad"
         intro="Complete one short form, preview your ad and publish for free."
@@ -163,6 +166,7 @@ export function TutorOnboarding() {
     );
   return (
     <AuthShell
+      signInRequired
       wide
       title={p ? "Your Tutor profile" : "Create your teaching ad"}
       intro={

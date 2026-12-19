@@ -16,7 +16,7 @@ import { subjectShortcuts } from "./subject-shortcuts";
 import { homepageSections } from "@/lib/site-visibility";
 export function PopularSubjects({ catalogue }: { catalogue: Catalogue }) {
   const track = useRef<HTMLDivElement>(null),
-    [edges, setEdges] = useState({ start: true, end: true });
+    [edges, setEdges] = useState({ start: true, end: false });
   const choices = subjectShortcuts.filter((item) =>
     catalogue.terms.some((t) => t.id === item.id && t.active && t.kind === "SUBJECT"),
   );
@@ -236,8 +236,7 @@ export function TutorLocations() {
         </p>
       ) : (
         <p className="mt-4 text-xs text-muted-foreground">
-          City and area are Tutor-declared. Check the current ad for class mode and
-          availability.
+          City and area are Tutor-declared. Check the current ad for class mode and availability.
         </p>
       )}
     </section>

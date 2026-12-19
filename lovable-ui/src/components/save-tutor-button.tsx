@@ -35,6 +35,9 @@ export function SaveTutorButton({
   const [showSignIn, setShowSignIn] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [failed, setFailed] = useState(false);
+  // ADR0024: the heart works before the session check answers; the click waits for it.
+  const [queued, setQueued] = useState(false);
+  const [here, setHere] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null),
     flight = useRef(false);
   const currentIdentity = useRef(identity);
@@ -67,11 +70,16 @@ export function SaveTutorButton({
   }, [saved.items]);
   const toggle = async () => {
     if (flight.current || busy) return;
+    if (saved.checkingAccount || saved.loading) {
+      setQueued(true);
+      return;
+    }
     setFeedbackFor(identity);
     setMessage(undefined);
     setFailed(false);
     setShowFeedback(false);
     if (saved.anonymous) {
+      setHere(window.location.pathname + window.location.search + window.location.hash);
       setShowSignIn(true);
       return;
     }
@@ -108,8 +116,15 @@ export function SaveTutorButton({
       flight.current = false;
     }
   };
+  useEffect(() => {
+    if (!queued || saved.checkingAccount || saved.loading) return;
+    setQueued(false);
+    void toggle();
+    // toggle reads the settled account state of this render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queued, saved.checkingAccount, saved.loading]);
   const issue = message || saved.sessionError || saved.error;
-  const disabled = busy || saved.checkingAccount || saved.loading;
+  const disabled = busy;
   return (
     <>
       <Popover
@@ -124,7 +139,7 @@ export function SaveTutorButton({
             disabled={disabled}
             aria-label={`${selected ? "Remove" : "Save"} ${displayName}${selected ? " from saved Tutors" : " to saved Tutors"}`}
             aria-pressed={selected}
-            aria-busy={busy || saved.loading}
+            aria-busy={busy || queued}
             aria-haspopup="dialog"
             aria-expanded={showSignIn || (showFeedback && !!issue)}
             aria-controls={showFeedback && issue ? feedbackId : undefined}
@@ -200,7 +215,9 @@ export function SaveTutorButton({
             </DialogDescription>
           </div>
           <Button asChild className="rounded-full">
-            <Link to="/auth/signin">Sign in to save this Tutor</Link>
+            <Link to="/auth/signin" search={here ? { next: here } : {}}>
+              Sign in to save this Tutor
+            </Link>
           </Button>
           <Button asChild variant="outline" className="rounded-full">
             <Link to="/auth/signup">Create an account</Link>

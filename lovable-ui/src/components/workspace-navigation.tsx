@@ -1,4 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { api, type User } from "@/lib/api";
+import { useSwitchMode } from "@/lib/account-mode";
+import { accountSessionKey } from "@/lib/session";
 import { useTeachingPresence } from "@/lib/teaching-presence";
 
 export const workspaceLinks = [
@@ -17,10 +21,20 @@ const activeProps = {
  * The learner workspace navigation. Once an account owns at least one ad
  * (a private draft counts), the teaching tabs join it so the owner can always
  * find their ads again. That only reveals the owner's own workspace: it never
- * makes an ad public. Tutors also get a plain switch into the teaching view.
+ * makes an ad public. The switch into Teacher mode (ADR0024) is "Switch to teaching" for a
+ * Tutor and "Start teaching" for an account that has not yet chosen Learn or Teach; an account
+ * that chose Learn is not invited to teach (owner, 21 Nov 2026, kept on 18 Dec 2026).
  */
 export function WorkspaceNavigation() {
-  const { isTutor, hasAds, summary } = useTeachingPresence();
+  const { isTutor, hasAds, summary, learnerOnly } = useTeachingPresence();
+  const session = useQuery({
+    queryKey: accountSessionKey,
+    queryFn: api.me,
+    enabled: false,
+    retry: false,
+  });
+  const user = session.data?.ok ? session.data.data.user : null;
+  const switchLabel = isTutor ? "Switch to teaching" : learnerOnly ? null : "Start teaching";
   return (
     <nav aria-label="Workspace navigation" className="reference-workspace-nav">
       <Link
@@ -54,11 +68,37 @@ export function WorkspaceNavigation() {
       <Link to="/account/settings" activeProps={activeProps} className={linkClass}>
         My Account
       </Link>
-      {isTutor && (
-        <Link to="/tutor/dashboard" className={`${linkClass} reference-workspace-switch`}>
-          Switch to teaching
-        </Link>
-      )}
+      {user && switchLabel && <ModeSwitchButton user={user} mode="teacher" label={switchLabel} />}
     </nav>
+  );
+}
+
+/** The workspace switch between Student and Teacher mode (ADR0024). */
+export function ModeSwitchButton({
+  user,
+  mode,
+  label,
+}: {
+  user: User;
+  mode: "student" | "teacher";
+  label: string;
+}) {
+  const { busy, error, switchMode } = useSwitchMode();
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void switchMode(mode, user)}
+        className={`${linkClass} reference-workspace-switch`}
+      >
+        {label}
+      </button>
+      {error && (
+        <span role="alert" className="self-center text-xs text-destructive">
+          {error}
+        </span>
+      )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Account, AccountRole, Login, Registration } from "@tutoring/contracts";
+import type { Account, AccountMode, AccountRole, Login, Registration } from "@tutoring/contracts";
 import type { PoolClient } from 'pg';
 import type { Config } from "./config.js";
 import type { Database } from "./database.js";
@@ -24,8 +24,8 @@ export class AuthService {
     await this.database.transaction(async client => {
       const id = randomUUID();
       const user = await client.query(
-        "INSERT INTO users(id,email,display_name,password_hash,created_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO NOTHING RETURNING id",
-        [id,input.email,input.display_name,passwordHash,now],
+        "INSERT INTO users(id,email,display_name,password_hash,created_at,active_mode) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(email) DO NOTHING RETURNING id",
+        [id,input.email,input.display_name,passwordHash,now,input.intent==='teach'?'teacher':'student'],
       );
       if (!user.rows.length) return;
       await client.query("INSERT INTO email_verifications(id,user_id,token_hash,expires_at,created_at) VALUES($1,$2,$3,$4,$5)", [randomUUID(),id,tokenHash(token),expires,now]);
@@ -100,6 +100,19 @@ export class AuthService {
     );
     if (!result.rows[0]) throw new ApiProblem(401, "UNAUTHENTICATED", "Please sign in.");
     return this.publicAccount(result.rows[0]);
+  }
+  /** The signed-in account, or null for a visitor: lets the site check without a 401 (ADR0024). */
+  async session(token?: string): Promise<Account | null> {
+    try { return await this.account(token); }
+    catch (error) { if (error instanceof ApiProblem && error.getStatus() === 401) return null; throw error; }
+  }
+  /** Remembers Student or Teacher mode (ADR0024). A display preference: it grants nothing. */
+  async setMode(token: string | undefined, mode: AccountMode) {
+    return this.database.transaction(async client => {
+      const {user} = await this.authenticated(client,token);
+      if (user.active_mode !== mode) await client.query('UPDATE users SET active_mode=$2 WHERE id=$1',[user.id,mode]);
+      return {user:this.publicAccount({...user,active_mode:mode})};
+    });
   }
   async logout(token: string | undefined, correlation: string) {
     if (!token) return;
@@ -187,7 +200,10 @@ export class AuthService {
       // Choosing Learn, Teach or Both once ends the first-visit question (ADR0021).
       const chosen=user.roles_chosen_at??this.now();
       if(!user.roles_chosen_at)await client.query('UPDATE users SET roles_chosen_at=$2 WHERE id=$1',[user.id,chosen]);
-      return {user:this.publicAccount({...user,roles:sorted,roles_chosen_at:chosen})};
+      // One role has one side of the site (ADR0024); with both roles the saved mode stays.
+      const mode=sorted.length===1?(sorted[0]==='TUTOR'?'teacher':'student'):user.active_mode;
+      if(user.active_mode!==mode)await client.query('UPDATE users SET active_mode=$2 WHERE id=$1',[user.id,mode]);
+      return {user:this.publicAccount({...user,roles:sorted,roles_chosen_at:chosen,active_mode:mode})};
     });
   }
   async sessions(token?: string) {
@@ -211,7 +227,7 @@ export class AuthService {
     });
   }
   private publicAccount(row: Record<string, any>): Account {
-    return { id: row.id, display_name: row.display_name, email: row.email, email_verified: true, created_at: new Date(row.created_at).toISOString(), roles: row.roles, roles_chosen: !!row.roles_chosen_at };
+    return { id: row.id, display_name: row.display_name, email: row.email, email_verified: true, created_at: new Date(row.created_at).toISOString(), roles: row.roles, roles_chosen: !!row.roles_chosen_at, active_mode: row.active_mode === 'teacher' ? 'teacher' : 'student' };
   }
 }
 

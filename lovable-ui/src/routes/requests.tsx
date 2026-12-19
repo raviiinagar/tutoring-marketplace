@@ -3,16 +3,14 @@ import { RequestAlternatives } from "@/components/request-alternatives";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { api, describeFailure, type ContactRequest } from "@/lib/api";
+import { signInHere } from "@/lib/sign-in";
 import { AuthShell, Notice } from "@/components/account/ui";
 import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/requests")({
   ssr: false,
   component: Requests,
   head: () => ({
-    meta: [
-      { title: "My enquiries — Tutor Marketplace" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "My enquiries — Tutor Marketplace" }, { name: "robots", content: "noindex" }],
   }),
 });
 function Requests() {
@@ -29,8 +27,7 @@ function Requests() {
     if (r.ok) {
       setRows(r.data.requests);
       setNext(r.data.next_cursor || undefined);
-    } else if (r.error.kind === "http" && r.error.status === 401)
-      void navigate({ to: "/auth/signin", replace: true });
+    } else if (r.error.kind === "http" && r.error.status === 401) void navigate(signInHere());
     else setError(describeFailure(r.error));
     setLoading(false);
   }, [cursor, navigate]);
@@ -41,7 +38,7 @@ function Requests() {
     return () => window.removeEventListener("focus", focus);
   }, [load]);
   return (
-    <AuthShell title="My enquiries">
+    <AuthShell signInRequired title="My enquiries">
       <p className="text-sm text-muted-foreground">
         Enquiries and their response deadlines. A pending request is not an accepted lesson or
         permission to share contacts.
@@ -61,8 +58,8 @@ function Requests() {
             <div className="space-y-3 rounded-xl border bg-muted/30 p-5">
               <h2 className="font-semibold">No enquiries yet</h2>
               <p className="text-sm text-muted-foreground">
-                Find an ad, choose a Learner profile and send an enquiry. Your Tutor
-                responses will appear here.
+                Find an ad, choose a Learner profile and send an enquiry. Your Tutor responses will
+                appear here.
               </p>
               <Button asChild>
                 <Link to="/tutors">Find a Tutor</Link>

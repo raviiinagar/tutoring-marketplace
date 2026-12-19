@@ -3,17 +3,18 @@ import { TutorOnboarding } from "@/components/tutor-onboarding";
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTutorAccount } from "@/lib/tutor-dashboard";
+import { signInHere } from "@/lib/sign-in";
 import { AuthShell, Notice } from "@/components/account/ui";
 import { Button } from "@/components/ui/button";
 function TutorProfileRoute() {
   const account = useTutorAccount(),
     navigate = useNavigate();
   useEffect(() => {
-    if (account.anonymous) void navigate({ to: "/auth/signin", replace: true });
+    if (account.anonymous) void navigate(signInHere());
   }, [account.anonymous, navigate]);
   if (!account.user)
     return (
-      <AuthShell title="Your Tutor profile">
+      <AuthShell signInRequired title="Your Tutor profile">
         {account.error ? (
           <>
             <Notice tone="error">{account.error}</Notice>

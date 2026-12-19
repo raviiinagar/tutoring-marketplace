@@ -7,6 +7,7 @@ import { Notice, useSingleFlight } from "@/components/account/ui";
 import { requestTimeRemaining } from "@/components/request-deadline";
 import { connectionReason } from "@/components/connection-reason";
 import { timeLeft } from "@/lib/workspace";
+import { signInHere } from "@/lib/sign-in";
 
 type Row = IncomingRequest | ContactRequest;
 const DAY = 24 * 3600000;
@@ -105,8 +106,7 @@ export function InboxRequests({
       setRows([]);
       setNext(undefined);
       setError(describeFailure(result.error));
-      if (result.error.kind === "http" && result.error.status === 401)
-        void navigate({ to: "/auth/signin", replace: true });
+      if (result.error.kind === "http" && result.error.status === 401) void navigate(signInHere());
     }
     setLoading(false);
   }, [cursor, tutor, navigate]);
