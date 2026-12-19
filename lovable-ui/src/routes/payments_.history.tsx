@@ -42,6 +42,7 @@ function History() {
   };
   return (
     <AuthShell
+      signInRequired
       title="Payment history"
       intro="Your Learner Access Pass and Tutor Pro purchases and reversals. Direct tuition is paid to Tutors and is excluded."
       footer={
