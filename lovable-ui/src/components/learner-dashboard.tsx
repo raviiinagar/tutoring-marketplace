@@ -35,6 +35,7 @@ import { AccountAvatar } from "./account-avatar";
 import { siteFeatures } from "@/lib/site-visibility";
 import { Chip, JourneyTrack, ProgressRing, StatTile, WsCard } from "./workspace-ui";
 import { greeting, timeLeft, useEnquiryState } from "@/lib/workspace";
+import { signInHere } from "@/lib/sign-in";
 
 function DashboardData<T>({
   query,
@@ -67,7 +68,7 @@ export function LearnerDashboard() {
   const data = useLearnerDashboard(),
     navigate = useNavigate();
   useEffect(() => {
-    if (data.anonymous) void navigate({ to: "/auth/signin", replace: true });
+    if (data.anonymous) void navigate(signInHere());
   }, [data.anonymous, navigate]);
   const user = data.user;
   // ADR0021: teaching-only accounts have no learner dashboard, so they go to their teaching one.
@@ -79,7 +80,7 @@ export function LearnerDashboard() {
   const upcoming = useUpcomingClasses(user?.id, connections);
   if (!user)
     return (
-      <AuthShell title="Your dashboard" reference dashboard>
+      <AuthShell signInRequired title="Your dashboard" reference dashboard>
         {data.error ? (
           <>
             <Notice tone="error">{data.error}</Notice>
@@ -138,7 +139,7 @@ export function LearnerDashboard() {
   ];
   const done = steps.filter((s) => s.done).length;
   return (
-    <AuthShell title="Dashboard" reference dashboard>
+    <AuthShell signInRequired title="Dashboard" reference dashboard>
       <div className="ws">
         <section className="ws-hero" aria-labelledby="ws-hi">
           <div className="ws-hero-top">

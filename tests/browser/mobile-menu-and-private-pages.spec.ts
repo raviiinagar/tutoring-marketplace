@@ -34,7 +34,8 @@ test("the mobile menu on a dashboard page opens above the workspace navigation",
 for (const route of ["/notifications", "/payments/history", "/staff", "/staff/listings", "/staff/tutors"])
   test(`a signed-out visitor to ${route} is sent to sign-in`, async ({ page }) => {
     await page.goto(route);
-    await expect(page).toHaveURL(/\/auth\/signin$/, { timeout: 45000 });
+    // ADR0024: sign-in remembers the page to return to.
+    await expect(page).toHaveURL((url) => url.pathname === "/auth/signin" && url.searchParams.get("next") === route, { timeout: 45000 });
     await expect(page.getByText("Loading notification preferences")).toHaveCount(0);
     await expect(page.getByText("No platform purchases yet")).toHaveCount(0);
   });

@@ -16,6 +16,7 @@ const fallbackLabel = (id: string) => id.replace(/^subject-/, "").replaceAll("-"
 export function SavedTutorsPage() {
   return (
     <AuthShell
+      signInRequired
       title="Saved Tutors"
       wide
       intro="Your favourite teachers, ready when you are. Saving is free and does not send an enquiry."

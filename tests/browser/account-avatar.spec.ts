@@ -50,7 +50,8 @@ for (const width of [1440, 390]) test(`saved owner photo stays consistent across
   await page.getByRole('button', { name: 'Sign out', exact: true }).click(); await expect(page).toHaveURL(/\/auth\/signin$/);
   expect((await page.request.get('/v1/me/tutor/photo/' + replacement)).status()).toBe(401);
   await page.getByLabel('Email', { exact: true }).fill(email); await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await expect(page).toHaveURL(/\/account\/settings$/); // has not chosen Learn/Teach/Both yet
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await expect(page).toHaveURL(/\/tutor\/dashboard$/); // ADR0024: last used as a Teacher, with an ad started
+  await page.goto('/account/settings');
   await checkPhoto(page, replacement); await expect(page.getByRole('main').getByAltText('Your profile photo')).toBeVisible();
   await page.getByRole('button', { name: 'Remove photo', exact: true }).click();
   await expect(page.getByAltText('Your profile photo')).toHaveCount(0);

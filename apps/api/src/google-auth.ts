@@ -144,7 +144,11 @@ export class GoogleSignIn {
       await this.audit(client, user.id, "SESSION_CREATED", correlation, { method: "GOOGLE" });
       // ADR0021: without a requested page, an account that has not yet chosen Learn, Teach or
       // Both opens My Account first, as after a password sign-in.
-      const location = attempt.returnTo === "/account" && !user.roles_chosen_at ? "/account/settings" : attempt.returnTo;
+      // ADR0024: otherwise it opens the dashboard of the mode it last chose.
+      const location =
+        attempt.returnTo !== "/account" ? attempt.returnTo
+        : user.active_mode === "teacher" ? (user.roles_chosen_at || user.roles?.includes("TUTOR") ? "/tutor/dashboard" : "/tutor")
+        : !user.roles_chosen_at ? "/account/settings" : "/account";
       return { location, session: { token, expires } };
     });
   }

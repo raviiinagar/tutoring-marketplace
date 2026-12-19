@@ -13,15 +13,23 @@ import { useQueryClient } from "@tanstack/react-query";
 import { accountSessionKey } from "@/lib/session";
 import { enquiryTarget } from "@/lib/enquiry";
 import { GoogleSignInButton, GoogleSignInNotice } from "@/components/google-sign-in";
-import { landingAfterSignIn } from "@/lib/teaching-presence";
+import { landingFor, safeNext } from "@/lib/account-mode";
 import { AuthStory } from "@/components/auth-story";
 import { Heart, LockKeyhole, MessageSquare, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/auth/signin")({
-  validateSearch: (search: Record<string, unknown>): { enquire?: string; google?: string } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { enquire?: string; google?: string; next?: string } => {
     const target = enquiryTarget(search["enquire"]);
     const google = typeof search["google"] === "string" ? search["google"] : undefined;
-    return { ...(target ? { enquire: target } : {}), ...(google ? { google } : {}) };
+    // ADR0024: the private page that sent the visitor here, to return to after sign-in.
+    const next = safeNext(search["next"]);
+    return {
+      ...(target ? { enquire: target } : {}),
+      ...(google ? { google } : {}),
+      ...(next ? { next } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -37,7 +45,7 @@ export const Route = createFileRoute("/auth/signin")({
 });
 
 function SignIn() {
-  const { enquire, google } = Route.useSearch();
+  const { enquire, google, next: requested } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
@@ -59,7 +67,7 @@ function SignIn() {
         queryClient.setQueryData(accountSessionKey, res);
         if (enquire)
           navigate({ to: "/teachers/$slug", params: { slug: enquire }, hash: "contact" });
-        else navigate({ to: await landingAfterSignIn(res.data.user) });
+        else navigate({ href: landingFor(res.data.user, requested) });
         return;
       }
       const err = res.error;
@@ -128,7 +136,7 @@ function SignIn() {
       <GoogleSignInNotice outcome={google} />
       <div className="mt-5">
         <GoogleSignInButton
-          returnTo={enquire ? "/teachers/" + enquire : undefined}
+          returnTo={enquire ? "/teachers/" + enquire : requested}
           divider="or sign in with email"
         />
       </div>

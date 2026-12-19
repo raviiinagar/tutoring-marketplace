@@ -47,3 +47,10 @@ export async function openAdminArea(page: Page, name: string) {
   }
   await navigation.getByRole("link", { name, exact: true }).click();
 }
+/**
+ * Waits until the page's script runs and the account check has answered. Search fields are
+ * enabled from the first paint (ADR0024), so an enabled field no longer proves that.
+ */
+export async function pageReady(page: Page) {
+  await expect(page.getByText("Checking account...", { exact: true })).toHaveCount(0, { timeout: 45000 });
+}

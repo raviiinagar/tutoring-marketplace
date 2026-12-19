@@ -21,6 +21,7 @@ import { Button } from "./ui/button";
 import { useTutorDashboard } from "@/lib/tutor-dashboard";
 import { isPendingNow, timeLeft, useEnquiryState } from "@/lib/workspace";
 import type { IncomingRequest } from "@/lib/api";
+import { signInHere } from "@/lib/sign-in";
 import { AccountAvatar } from "./account-avatar";
 import { Chip, SectionData, ShareProfileButton, WsCard } from "./workspace-ui";
 
@@ -74,11 +75,11 @@ export function TutorDashboard() {
   const data = useTutorDashboard(),
     navigate = useNavigate();
   useEffect(() => {
-    if (data.anonymous) void navigate({ to: "/auth/signin", replace: true });
+    if (data.anonymous) void navigate(signInHere());
   }, [data.anonymous, navigate]);
   if (!data.user)
     return (
-      <AuthShell title="Your teaching workspace">
+      <AuthShell signInRequired title="Your teaching workspace">
         {data.error ? (
           <>
             <Notice tone="error">{data.error}</Notice>
@@ -98,7 +99,7 @@ export function TutorDashboard() {
   // start one; the Tutor role is recorded when that first private draft saves.
   if (!data.user.roles.includes("TUTOR"))
     return (
-      <AuthShell title="Start teaching">
+      <AuthShell signInRequired title="Start teaching">
         <p className="text-muted-foreground">
           You have not started a teaching introduction yet. Nothing is published while you work on
           it, and you keep using the same account to learn.
@@ -116,7 +117,7 @@ export function TutorDashboard() {
   // instead of empty panels (ADR0021).
   if (data.profile.data?.profile === null && listings?.length === 0)
     return (
-      <AuthShell wide dashboard reference title="Your teaching workspace">
+      <AuthShell signInRequired wide dashboard reference title="Your teaching workspace">
         <div className="ws">
           <section className="ws-hero ws-hero-solo" aria-labelledby="first-ad">
             <span className="ws-tile ws-tile-butter" aria-hidden="true">
@@ -148,7 +149,7 @@ export function TutorDashboard() {
   // Approved dashboard ("E1 final", 20 Nov 2026): profile, enquiries and the optional Tutor Pro.
   // My ads has its own tab, and the Tutor level lives in Evaluations > My level.
   return (
-    <AuthShell wide dashboard reference title="Your teaching workspace">
+    <AuthShell signInRequired wide dashboard reference title="Your teaching workspace">
       <div className="md">
         {/* Without the ads we cannot say whether learners can find this Tutor. */}
         {data.offers.isError && (

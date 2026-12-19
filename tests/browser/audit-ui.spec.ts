@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { auditAccount, auditSupply } from "./audit-ui-fixtures";
+import { pageReady } from "./navigation";
 
 test("QA01: visible labels remain in accessible names on home and search at desktop and mobile widths", async ({ page, request, baseURL }, info) => {
   test.setTimeout(180000);
@@ -11,7 +12,7 @@ test("QA01: visible labels remain in accessible names on home and search at desk
     await page.setViewportSize({ width, height: 960 });
     for (const route of ["/", "/tutors?subject_id=subject-physics"]) {
       await page.goto(route);
-      await expect(page.getByRole("combobox", { name: "Subject or exam", exact: true })).toBeEnabled({ timeout: 45000 });
+      await pageReady(page);
       await expect(page.locator(".teacher-cover").first()).toBeVisible();
       await expect(page.locator(".teacher-cover")).toHaveCount(2);
       // Both public introduction and teaching-offer variants must be present.
@@ -37,7 +38,7 @@ test("QA01: repeat the twelve audit accessibility combinations", async ({ page, 
     for (const route of ["/", "/tutors", "/auth/signin", "/auth/signup", "/auth/check-email", "/auth/forgot-password"]) {
       await page.goto(route);
       if (route === "/") {
-        await expect(page.getByRole("combobox", { name: "Subject or exam", exact: true })).toBeEnabled({ timeout: 45000 });
+        await pageReady(page);
         await page.evaluate(() => window.scrollTo(0, 350));
       }
       await expect(page.locator(".header-search-trigger").first()).toBeEnabled({ timeout: 45000 });

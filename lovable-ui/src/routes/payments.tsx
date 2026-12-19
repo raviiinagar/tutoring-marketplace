@@ -12,6 +12,7 @@ export const Route = createFileRoute("/payments")({
   }),
   component: () => (
     <AuthShell
+      signInRequired
       title="Your Access Pass payment"
       intro="Review your current purchase and check its payment status."
       footer={

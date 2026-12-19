@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, describeFailure, type User } from "@/lib/api";
 import { reputationApi, type RecommendationRelationship } from "@/lib/tutor-reputation-api";
 import { useTutorAccount } from "@/lib/tutor-dashboard";
+import { signInHere } from "@/lib/sign-in";
 import { AuthShell, Field, Notice, useSingleFlight } from "./account/ui";
 import { Button } from "./ui/button";
 import { TutorProgressionPanel, useReputationRead } from "./tutor-progression";
@@ -36,10 +37,10 @@ export function TutorEvaluationsPage() {
   const account = useTutorAccount(),
     navigate = useNavigate();
   useEffect(() => {
-    if (account.anonymous) void navigate({ to: "/auth/signin", replace: true });
+    if (account.anonymous) void navigate(signInHere());
   }, [account.anonymous, navigate]);
   return (
-    <AuthShell wide dashboard title="Your evaluations">
+    <AuthShell signInRequired wide dashboard title="Your evaluations">
       {account.user?.roles.includes("TUTOR") ? (
         <TutorRecommendations key={account.user.id} user={account.user} />
       ) : account.user ? (

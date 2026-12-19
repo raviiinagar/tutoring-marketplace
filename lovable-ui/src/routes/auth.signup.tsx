@@ -16,6 +16,9 @@ import { AuthStory } from "@/components/auth-story";
 import { GraduationCap, LockKeyhole, Search, Users } from "lucide-react";
 
 export const Route = createFileRoute("/auth/signup")({
+  // ADR0024: "Become a Tutor" opens sign-up with intent=teach; the account starts in Teacher mode.
+  validateSearch: (search: Record<string, unknown>): { intent?: "teach" } =>
+    search["intent"] === "teach" ? { intent: "teach" } : {},
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -30,6 +33,7 @@ export const Route = createFileRoute("/auth/signup")({
 });
 
 function SignUp() {
+  const { intent } = Route.useSearch();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -49,7 +53,12 @@ function SignUp() {
       };
       setErrors(next);
       if (hasErrors(next)) return;
-      const res = await api.register({ display_name: name.trim(), email: email.trim(), password });
+      const res = await api.register({
+        display_name: name.trim(),
+        email: email.trim(),
+        password,
+        ...(intent ? { intent } : {}),
+      });
       if (res.ok && res.status === 202) {
         navigate({ to: "/auth/check-email", search: { email: email.trim() } });
         return;
@@ -105,7 +114,10 @@ function SignUp() {
         </>
       }
     >
-      <GoogleSignInButton divider="or sign up with email" />
+      <GoogleSignInButton
+        returnTo={intent === "teach" ? "/tutor" : undefined}
+        divider="or sign up with email"
+      />
       <form noValidate onSubmit={onSubmit} className="mt-5 space-y-5">
         {formError && <Notice tone="error">{formError}</Notice>}
         <Field

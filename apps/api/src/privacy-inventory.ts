@@ -83,6 +83,7 @@ export async function personalExport(
       email: user.email,
       display_name: user.display_name,
       roles: user.roles,
+      active_mode: user.active_mode,
       email_verified_at: user.email_verified_at,
       created_at: user.created_at,
     },

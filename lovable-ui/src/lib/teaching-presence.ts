@@ -77,26 +77,3 @@ export function useTeachingPresence() {
     loading: tutor && ads.isPending,
   };
 }
-
-/**
- * Where to send an account right after sign-in. Anyone with at least one ad
- * lands in the teaching workspace; everyone else keeps the learner dashboard.
- * A failure to read the ads must never block sign-in, so it falls back to the
- * learner dashboard.
- */
-export async function landingAfterSignIn(
-  user: Pick<User, "roles" | "roles_chosen">,
-): Promise<"/tutor/dashboard" | "/tutor" | "/account" | "/account/settings"> {
-  // ADR0021: a new account answers "I want to: Learn or Teach" in My Account first.
-  if (user.roles_chosen === false) return "/account/settings";
-  if (!isTutor(user)) return "/account";
-  // Teaching-only accounts have no learner dashboard: without an ad yet they go to
-  // "Become a Tutor".
-  const fallback = user.roles.includes("LEARNER") ? "/account" : "/tutor";
-  try {
-    const result = await api.listings();
-    return result.ok && result.data.listings.length > 0 ? "/tutor/dashboard" : fallback;
-  } catch {
-    return fallback;
-  }
-}

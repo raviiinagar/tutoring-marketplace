@@ -5,7 +5,7 @@ import { Route as ResetRoute } from "@/routes/auth.reset-password";
 import { PASSWORD_LENGTH_GUIDANCE } from "@/lib/validation";
 
 vi.mock("@tanstack/react-router", () => ({
-  createFileRoute: () => (options: unknown) => ({ options }),
+  createFileRoute: () => (options: unknown) => ({ options, useSearch: () => ({}) }),
   useNavigate: () => vi.fn(),
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
     <a href={to}>{children}</a>

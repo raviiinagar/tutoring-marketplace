@@ -5,8 +5,8 @@ import { publicHead, requirePublic } from "@/lib/public-pages";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, GraduationCap } from "lucide-react";
-import { SiteHeader, SiteFooter } from "@/components/account/ui";
-import { Button } from "@/components/ui/button";
+import { BecomeTutorAction, SiteHeader, SiteFooter } from "@/components/account/ui";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CatalogueBrowser } from "@/components/catalogue-browser";
 import { PublicOfferCard } from "@/components/public-offer";
 import { api, describeFailure, type Catalogue, type PublicOffer } from "@/lib/api";
@@ -132,9 +132,10 @@ function Index() {
                       <a href="#subjects">Explore subjects</a>
                     </Button>
                   )}
-                  <Button asChild className="rounded-full">
-                    <Link to="/auth/signup">Become a Tutor</Link>
-                  </Button>
+                  <BecomeTutorAction
+                    className={buttonVariants({ className: "rounded-full" })}
+                    label="Become a Tutor"
+                  />
                 </div>
               </div>
             )}
@@ -173,11 +174,11 @@ function Index() {
                   free. Identity verification is optional.
                 </p>
               </div>
-              <Button asChild className="shrink-0 rounded-full px-6">
-                <Link to="/auth/signup">
-                  Become a Tutor <ArrowUpRight aria-hidden className="size-4" />
-                </Link>
-              </Button>
+              <BecomeTutorAction
+                className={buttonVariants({ className: "shrink-0 rounded-full px-6" })}
+              >
+                Become a Tutor <ArrowUpRight aria-hidden className="size-4" />
+              </BecomeTutorAction>
             </Reveal>
           </section>
         )}
