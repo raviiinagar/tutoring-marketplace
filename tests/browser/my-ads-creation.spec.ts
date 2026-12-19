@@ -24,14 +24,14 @@ for (const width of [1440, 390]) {
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.screenshot({ path: `docs/qa/evidence/2026-11-18/my-ads-form-${width}.png`, fullPage: true });
+    await page.screenshot({ path: `test-results/my-ads-form-${width}.png`, fullPage: true });
     await page.getByRole('button', { name: 'Preview my ad', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Check your ad before publishing', exact: true })).toBeVisible();
     expect((await (await page.request.get('/v1/me/listings')).json()).listings).toHaveLength(1);
     expect((await (await page.request.get('/v1/me/tutor')).json()).profile).toEqual(before);
     expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.screenshot({ path: `docs/qa/evidence/2026-11-18/my-ads-preview-${width}.png`, fullPage: true });
+    await page.screenshot({ path: `test-results/my-ads-preview-${width}.png`, fullPage: true });
     await page.getByRole('button', { name: 'Edit details', exact: true }).click();
     await expect(page.getByLabel('Ad title', { exact: true })).toHaveValue(title);
     await page.getByRole('button', { name: 'Save as draft', exact: true }).click();

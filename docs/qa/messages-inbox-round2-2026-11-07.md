@@ -27,9 +27,9 @@ All values are CSS pixels, actual Playwright bounding boxes at normal browser zo
 
 | Screenshot | Before | After |
 | --- | --- | --- |
-| Laptop 1366x650 | [before](evidence/2026-11-07/inbox-round2/before-1366x650.png) | [after](evidence/2026-11-07/inbox-round2/after-1366x650.png) |
-| Desktop 1920x950 | [before](evidence/2026-11-07/inbox-round2/before-1920x950.png) | [after](evidence/2026-11-07/inbox-round2/after-1920x950.png) |
-| Mobile 390x700 | [before](evidence/2026-11-07/inbox-round2/before-390x700.png) | [after](evidence/2026-11-07/inbox-round2/after-390x700.png) |
+| Laptop 1366x650 | [before](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/before-1366x650.png) | [after](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/after-1366x650.png) |
+| Desktop 1920x950 | [before](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/before-1920x950.png) | [after](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/after-1920x950.png) |
+| Mobile 390x700 | [before](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/before-390x700.png) | [after](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/after-390x700.png) |
 
 ## Phase 1 verification
 
@@ -69,7 +69,7 @@ During the red/green cycle the new checks caught a request heading-level gap and
 
 Full API suite, repository-wide lint, production/Cloudflare build, hosted smoke tests and physical mobile keyboard testing: **NOT RUN** for this frontend-only task. No deployment is authorized or attempted. No policy question arose. Global request totals and physical-keyboard occlusion remain UNKNOWN; only page-local counts and measured CSS viewports are claimed.
 
-Final browser evidence: [sanitized checks](evidence/2026-11-07/inbox-round2/checks.json), expanded Requests [desktop](evidence/2026-11-07/inbox-round2/requests-1366.png) / [mobile](evidence/2026-11-07/inbox-round2/requests-390.png). The after screenshots above now show the final Requests group; all six geometry measurements are identical to green Phase 1.
+Final browser evidence: [sanitized checks](evidence/2026-11-07/inbox-round2/checks.json), expanded Requests [desktop](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/requests-1366.png) / [mobile](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-round2/requests-390.png). The after screenshots above now show the final Requests group; all six geometry measurements are identical to green Phase 1.
 
 ## Files per commit
 

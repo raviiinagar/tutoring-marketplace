@@ -24,7 +24,7 @@ The seven added UI cases cover accept-only and decline-only capabilities without
 
 The six layout cases and inbox accessibility scans remain green, including the expanded-request state. [Sanitized counts](evidence/2026-11-07/inbox-requests-polish/checks.json).
 
-Tutor with one pending request and no conversations, 1366x650: [before](evidence/2026-11-07/inbox-requests-polish/before-1366x650.png) / [after](evidence/2026-11-07/inbox-requests-polish/after-1366x650.png). Both screenshots use the same fictional data and retain focus in the contacts search box.
+Tutor with one pending request and no conversations, 1366x650: [before](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-requests-polish/before-1366x650.png) / [after](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-requests-polish/after-1366x650.png). Both screenshots use the same fictional data and retain focus in the contacts search box.
 
 Full API suite, repository-wide lint, production build, hosted smoke tests and physical-device/mobile-keyboard tests: **NOT RUN**. Hosted behavior and physical-device behavior are UNKNOWN for this local task. No new policy question arose.
 

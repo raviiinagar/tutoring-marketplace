@@ -34,7 +34,7 @@ Verified: one /connections inbox with URL-addressable conversation/section selec
 
 The shared account-photo cache/component, photo editor, learner/Tutor dashboards, Tutor introduction wizard, ad manager, frontend publication-photo predicate and server publication guards are unchanged from the release base. Only the shared shell gained the inbox workspace override; header accessibility/avatars remain intact. No API, contract or migration file changed. Full API suite: **NOT RUN**, because this is a frontend-only port. Production Cloudflare build and repository-wide lint: **NOT RUN** for this task; required type/UI/browser checks passed.
 
-Phase A screenshots from the release-line worktree: [desktop 1440](evidence/2026-11-07/inbox-on-release-1440.png), [mobile 390](evidence/2026-11-07/inbox-on-release-390.png). Sanitized counts: [checks JSON](evidence/2026-11-07/messages-inbox-on-release-checks.json).
+Phase A screenshots from the release-line worktree: [desktop 1440](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-on-release-1440.png), [mobile 390](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-on-release-390.png). Sanitized counts: [checks JSON](evidence/2026-11-07/messages-inbox-on-release-checks.json).
 
 ## Phase B preflight
 

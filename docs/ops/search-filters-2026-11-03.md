@@ -31,7 +31,7 @@ Anonymous real-browser checks passed on both main and payment-sandbox sites, at 
 
 - [Main result evidence](evidence/search-filters-main-2026-11-03.json)
 - [Sandbox result evidence](evidence/search-filters-sandbox-2026-11-03.json)
-- [Main desktop](evidence/search-filters-main-desktop-2026-11-03.png) and [main mobile](evidence/search-filters-main-mobile-2026-11-03.png)
-- [Sandbox desktop](evidence/search-filters-sandbox-desktop-2026-11-03.png) and [sandbox mobile](evidence/search-filters-sandbox-mobile-2026-11-03.png)
+- [Main desktop](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-filters-main-desktop-2026-11-03.png) and [main mobile](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-filters-main-mobile-2026-11-03.png)
+- [Sandbox desktop](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-filters-sandbox-desktop-2026-11-03.png) and [sandbox mobile](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-filters-sandbox-mobile-2026-11-03.png)
 
 These checks establish the tested anonymous discovery interactions; they do not establish every authenticated workflow or a capacity benchmark.

@@ -34,7 +34,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('checkbox', { name: 'I am at least 18 and will provide my own teaching services.', exact: true }).check();
     expect((await new AxeBuilder({page}).include('section[aria-busy]').analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
-    await page.screenshot({path:`docs/qa/evidence/2026-11-17/simple-tutor-form-${width}.png`,fullPage:true});
+    await page.screenshot({path:`test-results/simple-tutor-form-${width}.png`,fullPage:true});
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByText('Your profile and ad are saved privately. Nothing has been published.', {exact:true})).toBeVisible();
     expect((await (await page.request.get('/v1/me/tutor')).json()).profile.publication_status).toBe('DRAFT');
@@ -57,7 +57,7 @@ for (const width of [1440, 390]) {
     expect((await (await page.request.get('/v1/me/listings')).json()).listings).toHaveLength(1);
     expect((await new AxeBuilder({page}).include('section[aria-busy]').analyze()).violations).toEqual([]);
     await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
-    await page.screenshot({path:`docs/qa/evidence/2026-11-17/simple-tutor-preview-${width}.png`,fullPage:true});
+    await page.screenshot({path:`test-results/simple-tutor-preview-${width}.png`,fullPage:true});
     await page.getByRole('button', { name: 'Publish for free', exact: true }).click();
     await expect(page.getByRole('heading',{name:'Your ad is online',exact:true})).toBeVisible();
     expect((await page.request.get('/v1/listings/' + id)).status()).toBe(200);

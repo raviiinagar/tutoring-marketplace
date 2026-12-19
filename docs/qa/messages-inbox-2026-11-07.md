@@ -113,4 +113,4 @@ Changed/created files:
 - `lovable-ui/src/test/inbox.test.tsx`
 - `tests/browser/inbox.spec.ts`
 
-Evidence: [checks JSON](evidence/2026-11-07/messages-inbox-checks.json), [desktop](evidence/2026-11-07/inbox-1440.png), [mobile](evidence/2026-11-07/inbox-390.png).
+Evidence: [checks JSON](evidence/2026-11-07/messages-inbox-checks.json), [desktop](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-1440.png), [mobile](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-07/inbox-390.png).
