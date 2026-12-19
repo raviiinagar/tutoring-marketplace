@@ -9,11 +9,11 @@ Inspected https://www.superprof.co.in/ on 3 November 2026 IST through the owner-
 | Observed behavior | Evidence |
 |---|---|
 | Desktop header has brand/home, Help, teaching entry and login. Homepage has a large search hero, subject shortcuts, Tutor cards, testimonial section, teacher promotion, city links and footer. | `ev_031629595f61447344e9d822384634faad785c6a65c5c7fff4ef99ad0783f7ef` |
-| Scrolling the homepage exposes a compact search in the sticky header. | Scenario `ev_20000365569556839fefa540d562a72e7aa25ddfc82b5eabd626f1c244a13247`; [screenshot](evidence/superprof-home-scrolled.png), `ev_8a31cd9715f67ba7ec2b87da164d988fd3a3a38ea53828926fc64cc8b01f5774` |
-| A narrow-layout menu groups login/signup, teacher search, teaching entry and Help in a white panel. | `ev_77ea945592e8116f936f9bd783f9a1c3acd1f23083c17510db51b823072313d9`; [mobile menu screenshot](evidence/superprof-home-mobile-menu.png) |
+| Scrolling the homepage exposes a compact search in the sticky header. | Scenario `ev_20000365569556839fefa540d562a72e7aa25ddfc82b5eabd626f1c244a13247`; [screenshot](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/research/evidence/superprof-home-scrolled.png), `ev_8a31cd9715f67ba7ec2b87da164d988fd3a3a38ea53828926fc64cc8b01f5774` |
+| A narrow-layout menu groups login/signup, teacher search, teaching entry and Help in a white panel. | `ev_77ea945592e8116f936f9bd783f9a1c3acd1f23083c17510db51b823072313d9`; [mobile menu screenshot](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/research/evidence/superprof-home-mobile-menu.png) |
 | Clicking the homepage Physics shortcut navigates to `/lessons/physics/india/`, whose heading and search reflect Physics. | `ev_631b4816fe793b1219dd7a6c1e96d196831aebc996e4dddb61e43b5f977c8f44` |
 
-Additional [desktop homepage screenshot](evidence/superprof-home-desktop.png): `ev_35c30502f0b361266388a0a5f95bc65868ba88ede6d2dc489b802f44a70a8de3`.
+Additional [desktop homepage screenshot](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/research/evidence/superprof-home-desktop.png): `ev_35c30502f0b361266388a0a5f95bc65868ba88ede6d2dc489b802f44a70a8de3`.
 
 ### Limitations
 

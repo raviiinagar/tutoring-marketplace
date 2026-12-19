@@ -8,7 +8,7 @@ The imported `lovable-ui` package now supplies the running product screens. Root
 - Local development accepts localhost/127.0.0.1 spellings at the configured allowed ports. Unrelated hosts/ports remain rejected. Production continues exact HTTPS-origin matching, including no automatic loopback aliases.
 - The development check-email page clearly says no real email is sent and links to `/dev/inbox`. The inbox reads the development-only API capture endpoint and retains the current browser host when opening verification links. Production builds disable capture and its controls; backend production does not register `/dev/mail`.
 - Account fields and submit controls are disabled until React hydration completes, preventing early input from being reset by SSR hydration. This fixed the first browser reproduction, where no registration request was sent and typed fields reset.
-- Existing Next.js screens remain under `apps/web` as reference code, but are no longer the startup UI.
+- The earlier Next.js screens (`apps/web`) were removed on 19 December 2026; see commit `8e98e011c61e`.
 
 ## Checks
 

@@ -13,7 +13,6 @@ const files = [
   "package.json",
   "package-lock.json",
   "apps/api/package.json",
-  "apps/web/package.json",
   "packages/contracts/package.json",
   "lovable-ui/package.json",
   "lovable-ui/package-lock.json",

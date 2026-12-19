@@ -39,10 +39,10 @@ An initial new browser case incorrectly assumed refresh selected its newly saved
 
 ## Evidence
 
-- [Desktop form](evidence/2026-11-18/my-ads-form-1440.png)
-- [Desktop preview](evidence/2026-11-18/my-ads-preview-1440.png)
-- [Mobile form](evidence/2026-11-18/my-ads-form-390.png)
-- [Mobile preview](evidence/2026-11-18/my-ads-preview-390.png)
+- [Desktop form](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-18/my-ads-form-1440.png)
+- [Desktop preview](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-18/my-ads-preview-1440.png)
+- [Mobile form](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-18/my-ads-form-390.png)
+- [Mobile preview](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-18/my-ads-preview-390.png)
 
 These screenshots use the project's existing fictional testing configuration and hidden-section coverage. Live configuration was unchanged. No authenticated live journey is claimed. Unsaved My ads form values remain local until Save as draft; this path did not have the `/tutor` working-copy autosave before the fix and no new autosave/storage system is introduced here.
 

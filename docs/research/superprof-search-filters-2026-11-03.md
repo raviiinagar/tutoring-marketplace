@@ -17,8 +17,8 @@ The [selected evidence excerpts](evidence/superprof-search-controls-2026-11-03.j
 
 Screenshots captured through REA:
 
-- [Desktop Fee panel](evidence/superprof-fee-desktop.png), Evidence `ev_e29bd1eb865d1981e0dbd44ac213194a049830068c5efe5fbfe73aaaf7f88f7d`.
-- [Mobile Fee panel](evidence/superprof-fee-mobile.png), Evidence `ev_6b3851a018ba79da3d40f289f871cc7a902d18a0c30b561ea2d4c476e0006535`.
+- [Desktop Fee panel](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/research/evidence/superprof-fee-desktop.png), Evidence `ev_e29bd1eb865d1981e0dbd44ac213194a049830068c5efe5fbfe73aaaf7f88f7d`.
+- [Mobile Fee panel](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/research/evidence/superprof-fee-mobile.png), Evidence `ev_6b3851a018ba79da3d40f289f871cc7a902d18a0c30b561ea2d4c476e0006535`.
 
 ## What this establishes and what remains unknown
 

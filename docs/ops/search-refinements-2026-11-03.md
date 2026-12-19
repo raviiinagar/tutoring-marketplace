@@ -18,7 +18,7 @@ The owner requested REA MCP inspection and similar search/location/filter/sort f
 - Final TypeScript check and production Vite/Nitro build passed.
 - New browser journey passed at desktop/390px/320px with zero page errors: loading/failure/retry, typed Subject/city, price asc/desc payloads and displayed server-response order, hourly-unit comparison, empty recovery, clear/Anywhere/Online and browser Back.
 - The established filter regression journey also passed Apply/Cancel/Escape, focus, unit/range semantics, compatible refinements, chip dependencies, history and mobile layout.
-- [New browser JSON](evidence/search-refinements-local-2026-11-03.json), [mobile preview](evidence/search-refinements-local-mobile-2026-11-03.png), [filter regression](evidence/search-refinements-regression-2026-11-03.json).
+- [New browser JSON](evidence/search-refinements-local-2026-11-03.json), [mobile preview](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-refinements-local-mobile-2026-11-03.png), [filter regression](evidence/search-refinements-regression-2026-11-03.json).
 
 The new local journey consumes the actual public catalogue and isolated synthetic offer response fixtures to exercise both orderings. It proves UI/wire integration with the existing API, not new database ordering correctness or current production availability. The established regression uses its existing isolated fixtures. No live accounts or commercial records were modified. Preliminary browser failures came from initial Vite/load timing and a harness sort label mismatch; realistic waits and the actual accessible label resolved them without changing product behavior.
 
@@ -38,7 +38,7 @@ Both sites passed actual-API desktop/390px/320px browser checks without mocks: a
 
 The sandbox's broad hourly query returned four existing test offers in each of the ascending and descending runs; server response ordering and unit consistency were checked on these nonempty results. Main's selected/broad hourly offer queries were empty, so its live checks establish payloads, handling and recovery rather than nonempty row ordering. Local isolated response fixtures independently establish ordered rendering. No Tutors/offers were fabricated or added to either hosted environment.
 
-- Main: [JSON](evidence/search-refinements-main-live-2026-11-03.json), [desktop](evidence/search-refinements-main-desktop-2026-11-03.png), [mobile](evidence/search-refinements-main-mobile-2026-11-03.png).
-- Sandbox: [JSON](evidence/search-refinements-sandbox-live-2026-11-03.json), [desktop](evidence/search-refinements-sandbox-desktop-2026-11-03.png), [mobile](evidence/search-refinements-sandbox-mobile-2026-11-03.png).
+- Main: [JSON](evidence/search-refinements-main-live-2026-11-03.json), [desktop](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-refinements-main-desktop-2026-11-03.png), [mobile](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-refinements-main-mobile-2026-11-03.png).
+- Sandbox: [JSON](evidence/search-refinements-sandbox-live-2026-11-03.json), [desktop](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-refinements-sandbox-desktop-2026-11-03.png), [mobile](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/ops/evidence/search-refinements-sandbox-mobile-2026-11-03.png).
 
 The task's verified local Vite preview on port 3022 was stopped after checks. Feature source and evidence were synchronized into the main workspace while preserving unrelated work. Backend, database, authentication/payment settings and compute-window dates were unchanged.

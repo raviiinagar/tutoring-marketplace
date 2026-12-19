@@ -59,10 +59,10 @@ The first PR #6 CI run passed full API/UI tests, types and artifact build but fo
 
 These come from the isolated development harness, which enables the project's hidden sections for test coverage. Site visibility configuration was not changed.
 
-- [Desktop form](evidence/2026-11-17/simple-tutor-form-1440.png)
-- [Desktop preview](evidence/2026-11-17/simple-tutor-preview-1440.png)
-- [Mobile form](evidence/2026-11-17/simple-tutor-form-390.png)
-- [Mobile preview](evidence/2026-11-17/simple-tutor-preview-390.png)
+- [Desktop form](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-17/simple-tutor-form-1440.png)
+- [Desktop preview](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-17/simple-tutor-preview-1440.png)
+- [Mobile form](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-17/simple-tutor-form-390.png)
+- [Mobile preview](https://github.com/raviiinagar/tutoring-marketplace/blob/8e98e011c61e/docs/qa/evidence/2026-11-17/simple-tutor-preview-390.png)
 
 ## Changed files
 
