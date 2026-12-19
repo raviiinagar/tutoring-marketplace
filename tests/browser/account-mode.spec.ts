@@ -156,7 +156,7 @@ test("search, the subject arrows and the hearts work while the account check is 
   await expect(subject).toBeEnabled();
   await expect(page.getByRole("button", { name: "Search", exact: true })).toBeEnabled();
   for (const heart of await page.getByRole("button", { name: /to saved Tutors$/ }).all()) await expect(heart).toBeEnabled();
-  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  // Typed straight away, before the page's script has loaded: the text must not be lost.
   await subject.fill("Maths");
   await page.getByRole("option", { name: "Mathematics", exact: true }).click(slow);
   await page.getByRole("button", { name: "Search", exact: true }).click();

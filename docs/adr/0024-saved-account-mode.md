@@ -13,7 +13,7 @@ On 18 December 2026 the owner asked for the account to remember whether it is be
 
 **Pages keep the mode in step.** Opening `/tutor` or `/tutor/*` saves Teacher; opening `/account` saves Student. This happens once per page opened. My Account and messages are shared by both modes and change nothing.
 
-**After sign-in**, by email or Google, the account opens the page it first asked for (`?next=`, same-site paths only). Without one it opens the dashboard of its saved mode. An account that has not yet chosen Learn or Teach opens My Account, or `/tutor` if it signed up through "Become a Tutor".
+**After sign-in**, by email or Google, the account opens the page it first asked for (`?next=`, same-site paths only). Without one it opens the dashboard of its saved mode. An account that has not yet chosen Learn or Teach opens My Account. If it signed up through "Become a Tutor" it opens `/tutor` instead, and once it has started an ad, its teaching dashboard.
 
 **One guard protects private pages.** While the session check loads, a private page shows only a neutral loader. A signed-out visitor goes to `/auth/signin?next=<page>`. Browser storage holds a small hint (the name's initial and the mode) so the header does not show the signed-out state while loading. The hint is not an identity and is cleared on sign-out.
 

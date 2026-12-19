@@ -46,7 +46,10 @@ for(const origin of [browserOrigin,aliasOrigin.origin])test(`Lovable account jou
   await expect(page.locator('#roles').getByRole('radio',{name:/^Both/})).toHaveCount(0);
   await chooseRoles(page,'Teach');
   await page.reload();await expect(page.locator('#roles').getByRole('radio',{name:/^Teach/})).toBeChecked();
-  await chooseRoles(page,'Learn');
+  // Leaving Teach asks first (PR #27); "Learn only" is the answer that changes the role.
+  const learned=page.waitForResponse(r=>r.url().endsWith('/v1/me/roles')&&r.request().method()==='POST');
+  await page.locator('#roles').getByRole('radio',{name:/^Learn/}).click();
+  await page.getByRole('button',{name:'Learn only',exact:true}).click();expect((await learned).status()).toBe(200);
   await page.reload();await expect(page.locator('#roles').getByRole('radio',{name:/^Learn/})).toBeChecked();
   const browser=page.context().browser()!;
   const other=await browser.newContext();const device=await other.newPage();

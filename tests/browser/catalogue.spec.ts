@@ -1,4 +1,4 @@
-import { openAdminArea } from "./navigation";
+import { openAdminArea, pageReady } from "./navigation";
 import { openAdminConsole } from "./navigation";
 import {test,expect} from '@playwright/test';
 import {execFile} from 'node:child_process';
@@ -34,7 +34,7 @@ await page.getByRole('button',{name:'I saved my recovery codes',exact:true}).cli
     await page.getByLabel('Reason for catalogue change', { exact: true }).fill('Verify public catalogue maintenance');
     await page.getByRole('button',{name:'Save catalogue term',exact:true}).click();
     await expect(page.getByRole('main').getByRole('status')).toContainText('Catalogue term saved');
-    await page.goto('/');await expect(page.getByRole('combobox',{name:'Subject or exam',exact:true})).toBeEnabled();
+    await page.goto('/');await pageReady(page);
     // The fresh Vite stack can still be compiling this page before hydration.
     const domains=page.locator('#subjects');await expect(domains.locator('[data-domain]')).toHaveCount(8,{timeout:15_000});
     await page.getByLabel('Search subjects or exams', { exact: true }).fill('IIT-JEE');
@@ -46,6 +46,6 @@ await page.getByRole('button',{name:'I saved my recovery codes',exact:true}).cli
     await domains.getByRole('button',{name:'All career skills options',exact:true}).click();await expect(dialog.getByText(label,{exact:true})).toBeVisible();await page.keyboard.press('Escape');
     await page.goto('/staff/catalogue');await page.getByRole('button',{name:`Edit ${label} SUBJECT`,exact:true}).click();
     await expect(page.getByLabel('Stable identifier', { exact: true })).toBeDisabled();await page.getByLabel('Active in public catalogue', { exact: true }).uncheck();await page.getByLabel('Reason for catalogue change', { exact: true }).fill('Deactivate browser fixture subject');await page.getByRole('button',{name:'Save catalogue term',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('Catalogue term saved');
-    await page.goto('/');await expect(page.getByRole('combobox',{name:'Subject or exam',exact:true})).toBeEnabled();await page.getByLabel('Search subjects or exams', { exact: true }).fill(`Browser alias ${suffix}`);await expect(domains).toContainText('No matching subjects');
+    await page.goto('/');await pageReady(page);await page.getByLabel('Search subjects or exams', { exact: true }).fill(`Browser alias ${suffix}`);await expect(domains).toContainText('No matching subjects');
   }finally{if(granted)await operator('revoke',email);}
 });

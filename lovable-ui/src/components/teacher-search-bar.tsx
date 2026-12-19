@@ -46,7 +46,23 @@ export function TeacherSearchBar({
     [selectedTermId, setSelectedTermId] = useState<string>(),
     [error, setError] = useState<string>();
   const initialKey = JSON.stringify(initial);
+  // The fields are usable before the page's script and the subject list load (ADR0024), so text
+  // the visitor has already typed is kept instead of being reset to the page's own filters.
+  const applied = useRef<string | undefined>(undefined),
+    edited = useRef(false);
   useEffect(() => {
+    const first = applied.current === undefined;
+    if (!first && applied.current === initialKey && edited.current) return;
+    applied.current = initialKey;
+    if (first && (subjectInput.current?.value || locationInput.current?.value)) {
+      edited.current = true;
+      setSubject(subjectInput.current?.value ?? "");
+      setPlace(locationInput.current?.value ?? "");
+      if (document.activeElement === subjectInput.current) setMenu("subject");
+      else if (document.activeElement === locationInput.current) setMenu("location");
+      return;
+    }
+    edited.current = false;
     setSubject(
       catalogue?.terms.find((t) => t.id === (initial.subject_id || initial.exam_id))?.label ||
         initial.subject_text ||
@@ -120,6 +136,7 @@ export function TeacherSearchBar({
   ].slice(0, 10);
   const choices = menu === "subject" ? subjects : places;
   const choose = (item: Choice) => {
+    edited.current = true;
     setError(undefined);
     setActive(0);
     if (menu === "subject") {
@@ -234,6 +251,7 @@ export function TeacherSearchBar({
               setActive(0);
             }}
             onChange={(e) => {
+              edited.current = true;
               setSubject(e.target.value);
               setSelectedTermId(undefined);
               setMenu("subject");
@@ -247,6 +265,7 @@ export function TeacherSearchBar({
               type="button"
               aria-label="Clear subject or exam"
               onClick={() => {
+                edited.current = true;
                 setSubject("");
                 setSelectedTermId(undefined);
                 setError(undefined);
@@ -284,6 +303,7 @@ export function TeacherSearchBar({
               setActive(0);
             }}
             onChange={(e) => {
+              edited.current = true;
               setPlace(e.target.value);
               setCountry(undefined);
               setMenu("location");
@@ -297,6 +317,7 @@ export function TeacherSearchBar({
               type="button"
               aria-label="Clear location"
               onClick={() => {
+                edited.current = true;
                 setPlace("");
                 setCountry(undefined);
                 setError(undefined);
